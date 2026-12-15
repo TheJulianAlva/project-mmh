@@ -1,0 +1,6 @@
+// Fixture del guardarraíl de mensajes: cada patrón de abajo debe marcarse.
+void ejemplo(BuildContext context) {
+  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('x')));
+}
+
+// SnackBar( en un comentario no cuenta.

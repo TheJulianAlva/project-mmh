@@ -19,14 +19,10 @@ import 'package:project_mmh/features/settings/presentation/screens/reminders_set
 import 'package:project_mmh/features/diagnosis/presentation/screens/diagnosis_wizard_screen.dart';
 import 'package:project_mmh/features/dev/presentation/style_guide_screen.dart';
 import 'package:project_mmh/features/notas/presentation/screens/notas_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/nota_create_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/nota_detail_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/prepaciente_create_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/prepaciente_detail_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/lista_materiales_create_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/lista_materiales_detail_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/cotizacion_create_screen.dart';
-import 'package:project_mmh/features/notas/presentation/screens/cotizacion_detail_screen.dart';
+import 'package:project_mmh/features/notas/presentation/screens/nota_screen.dart';
+import 'package:project_mmh/features/notas/presentation/screens/prepaciente_screen.dart';
+import 'package:project_mmh/features/notas/presentation/screens/lista_materiales_screen.dart';
+import 'package:project_mmh/features/notas/presentation/screens/cotizacion_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/dashboard',
@@ -159,7 +155,7 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/notas/nueva',
-      builder: (context, state) => const NotaCreateScreen(),
+      builder: (context, state) => const NotaScreen(),
     ),
     GoRoute(
       path: '/notas/:id',
@@ -168,12 +164,12 @@ final appRouter = GoRouter(
         if (id == null) {
           return const _RouteErrorScreen(message: 'Nota no válida');
         }
-        return NotaDetailScreen(notaId: id);
+        return NotaScreen(notaId: id);
       },
     ),
     GoRoute(
       path: '/notas/prepacientes/nuevo',
-      builder: (context, state) => const PrepacienteCreateScreen(),
+      builder: (context, state) => const PrepacienteScreen(),
     ),
     GoRoute(
       path: '/notas/prepacientes/:id',
@@ -182,12 +178,12 @@ final appRouter = GoRouter(
         if (id == null) {
           return const _RouteErrorScreen(message: 'Prepaciente no válido');
         }
-        return PrepacienteDetailScreen(notaId: id);
+        return PrepacienteScreen(notaId: id);
       },
     ),
     GoRoute(
       path: '/notas/materiales/nueva',
-      builder: (context, state) => const ListaMaterialesCreateScreen(),
+      builder: (context, state) => const ListaMaterialesScreen(),
     ),
     GoRoute(
       path: '/notas/materiales/:id',
@@ -196,7 +192,7 @@ final appRouter = GoRouter(
         if (id == null) {
           return const _RouteErrorScreen(message: 'Lista no válida');
         }
-        return ListaMaterialesDetailScreen(listaId: id);
+        return ListaMaterialesScreen(listaId: id);
       },
       routes: [
         GoRoute(
@@ -206,7 +202,7 @@ final appRouter = GoRouter(
             if (id == null) {
               return const _RouteErrorScreen(message: 'Lista no válida');
             }
-            return CotizacionCreateScreen(listaId: id);
+            return CotizacionScreen(listaId: id);
           },
         ),
         GoRoute(
@@ -218,7 +214,7 @@ final appRouter = GoRouter(
             if (cotizacionId == null) {
               return const _RouteErrorScreen(message: 'Cotización no válida');
             }
-            return CotizacionDetailScreen(cotizacionId: cotizacionId);
+            return CotizacionScreen(cotizacionId: cotizacionId);
           },
         ),
       ],

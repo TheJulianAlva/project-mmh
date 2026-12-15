@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
 import 'package:flutter/services.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_card.dart';
@@ -75,9 +76,7 @@ class _RecoveryKeyBodyState extends State<_RecoveryKeyBody> {
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: key));
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Clave copiada')),
-                      );
+                      showAppSuccess(context, 'Clave copiada');
                     }
                   },
                 ),

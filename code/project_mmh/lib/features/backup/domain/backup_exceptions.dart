@@ -1,7 +1,10 @@
+import 'package:project_mmh/core/errors/app_exceptions.dart';
+
 /// Error de respaldo/restauración con un mensaje apto para el usuario.
-sealed class BackupException implements Exception {
+sealed class BackupException implements UserFacingException {
   const BackupException(this.message);
 
+  @override
   final String message;
 
   @override

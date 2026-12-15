@@ -7,13 +7,13 @@ import 'package:intl/intl.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_card.dart';
 import 'package:project_mmh/core/presentation/widgets/app_confirm.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
 import 'package:project_mmh/core/presentation/widgets/app_list_tile.dart';
 import 'package:project_mmh/core/presentation/widgets/app_scaffold.dart';
 import 'package:project_mmh/core/presentation/widgets/restartable_provider_scope.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
 import 'package:project_mmh/features/backup/data/recovery_key.dart';
 import 'package:project_mmh/features/backup/data/restore_service.dart';
-import 'package:project_mmh/features/backup/domain/backup_exceptions.dart';
 import 'package:project_mmh/features/backup/domain/backup_reminder.dart';
 import 'package:project_mmh/features/backup/presentation/providers/backup_providers.dart';
 import 'package:project_mmh/features/backup/presentation/widgets/create_backup_sheet.dart';
@@ -31,21 +31,18 @@ class BackupScreen extends ConsumerStatefulWidget {
 class _BackupScreenState extends ConsumerState<BackupScreen> {
   bool _busy = false;
 
-  void _snack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
-
   /// Ejecuta un flujo mostrando los errores de respaldo como mensajes.
   Future<void> _run(Future<void> Function() flow) async {
     try {
       await flow();
-    } on BackupException catch (e) {
-      _snack(e.message);
-    } catch (_) {
-      _snack('Ocurrió un error inesperado. Intenta de nuevo.');
+    } catch (e, st) {
+      // Las BackupException ya traen un mensaje para el usuario; el resto se
+      // registra y se muestra con el texto genérico.
+      if (mounted) {
+        showAppError(context, e, accion: 'completar la operación');
+      } else {
+        debugPrintStack(stackTrace: st, label: '$e');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -109,7 +106,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final service = await ref.read(backupServiceProvider.future);
     await service.saveRecoveryKey(key);
     ref.read(backupStateProvider.notifier).refresh();
-    _snack('Clave de recuperación actualizada');
+    if (mounted) showAppSuccess(context, 'Clave de recuperación actualizada');
   });
 
   Future<void> _restore() => _run(() async {
@@ -150,9 +147,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (!mounted) return;
     RestartableProviderScope.restart(context);
     router.go('/dashboard');
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Respaldo restaurado')),
-    );
+    showAppSuccessOn(messenger, 'Respaldo restaurado');
   });
 
   String _confirmMessage(PreparedRestore prepared) {

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:project_mmh/core/errors/app_exceptions.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project_mmh/core/presentation/widgets/app_list_tile.dart';
 import 'package:project_mmh/core/presentation/widgets/app_switch.dart';
@@ -18,7 +20,11 @@ class AppLockTile extends ConsumerWidget {
         .read(appLockControllerProvider)
         .setEnabled(enabled);
     if (!outcome.passes) {
-      messenger.showSnackBar(SnackBar(content: Text(outcome.message)));
+      showAppErrorOn(
+        messenger,
+        AppException(outcome.message),
+        accion: 'cambiar el bloqueo',
+      );
     }
   }
 

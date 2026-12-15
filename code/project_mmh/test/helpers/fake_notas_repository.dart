@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:project_mmh/features/notas/data/repositories/notas_repository.dart';
+import 'package:project_mmh/features/notas/domain/nota.dart';
+import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
+
+import 'app_harness.dart';
+
+/// Repositorio de Notas en memoria, para tests de pantallas sin base de datos.
+/// `failNext` hace fallar (una sola vez) el siguiente `insertNota` o
+/// `updateNota`.
+class FakeNotasRepository implements NotasRepository {
+  FakeNotasRepository([Iterable<Nota> initial = const []]) {
+    for (final nota in initial) {
+      final id = nota.idNota ?? _nextId++;
+      if (id >= _nextId) _nextId = id + 1;
+      stored.add(nota.copyWith(idNota: id));
+    }
+  }
+
+  final List<Nota> stored = [];
+  int insertCount = 0;
+  int updateCount = 0;
+  Object? failNext;
+  int _nextId = 1;
+
+  void _maybeFail() {
+    final error = failNext;
+    if (error != null) {
+      failNext = null;
+      throw error;
+    }
+  }
+
+  @override
+  Future<List<Nota>> getAllNotas() async => List.of(stored);
+
+  @override
+  Future<Nota?> getNotaById(int id) async {
+    for (final nota in stored) {
+      if (nota.idNota == id) return nota;
+    }
+    return null;
+  }
+
+  @override
+  Future<int> insertNota(Nota nota) async {
+    _maybeFail();
+    insertCount++;
+    final id = _nextId++;
+    stored.add(nota.copyWith(idNota: id));
+    return id;
+  }
+
+  @override
+  Future<int> updateNota(Nota nota) async {
+    _maybeFail();
+    updateCount++;
+    final index = stored.indexWhere((n) => n.idNota == nota.idNota);
+    if (index < 0) return 0;
+    stored[index] = nota;
+    return 1;
+  }
+
+  @override
+  Future<void> deleteNota(int id) async {
+    stored.removeWhere((n) => n.idNota == id);
+    // Como la base: borrar una lista borra sus cotizaciones (ON DELETE CASCADE).
+    stored.removeWhere((n) => n.idNotaRelacionada == id);
+  }
+}
+
+/// Monta [screen] dentro de una pantalla "inicio" desde la que se abre, para
+/// poder comprobar que se sale de ella. Devuelve cuando la pantalla ya está
+/// abierta.
+Future<void> pumpNotasScreen(
+  WidgetTester tester,
+  Widget screen,
+  FakeNotasRepository repo, {
+  Map<String, Object> prefs = const {},
+}) async {
+  await tester.pumpWidget(
+    await appHarness(
+      Builder(
+        builder:
+            (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed:
+                      () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+                  child: const Text('abrir'),
+                ),
+              ),
+            ),
+      ),
+      prefs: prefs,
+      overrides: [notasRepositoryProvider.overrideWithValue(repo)],
+    ),
+  );
+  await tester.tap(find.text('abrir'));
+  await tester.pumpAndSettle();
+}

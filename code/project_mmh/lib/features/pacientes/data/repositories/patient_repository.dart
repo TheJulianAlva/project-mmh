@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/errors/app_exceptions.dart';
 import 'package:project_mmh/core/database/database_helper.dart';
 import 'package:project_mmh/core/services/image_service.dart';
 import 'package:project_mmh/features/pacientes/domain/patient.dart';
@@ -114,7 +115,7 @@ class PatientRepository {
         limit: 1,
       );
       if (existing.isNotEmpty) {
-        throw Exception('El expediente $newId ya existe.');
+        throw AppException('El expediente $newId ya existe.');
       }
 
       await txn.insert(_tableName, _toDbMap(reparented));
