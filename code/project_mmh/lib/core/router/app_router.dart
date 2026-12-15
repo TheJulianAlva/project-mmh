@@ -4,8 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:project_mmh/features/backup/presentation/screens/backup_screen.dart';
 import 'package:project_mmh/features/clinicas_metas/presentation/screens/clinicas_metas_screen.dart';
 import 'package:project_mmh/features/pacientes/presentation/screens/patients_screen.dart';
-import 'package:project_mmh/features/pacientes/presentation/screens/add_patient_screen.dart';
-import 'package:project_mmh/features/pacientes/presentation/screens/edit_patient_screen.dart';
+import 'package:project_mmh/features/pacientes/presentation/screens/patient_screen.dart';
 import 'package:project_mmh/features/odontograma/presentation/screens/odontograma_screen.dart';
 import 'package:project_mmh/features/agenda/presentation/screens/agenda_screen.dart';
 import 'package:project_mmh/features/agenda/presentation/screens/treatments_screen.dart';
@@ -94,9 +93,10 @@ final appRouter = GoRouter(
                   routes: [
                     GoRoute(
                       path: 'edit',
-                      builder: (context, state) => EditPatientScreen(
-                        patientId: state.pathParameters['id']!,
-                      ),
+                      builder:
+                          (context, state) => PatientScreen(
+                            patientId: state.pathParameters['id']!,
+                          ),
                     ),
                   ],
                 ),
@@ -136,7 +136,7 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/patient-create',
-      builder: (context, state) => const AddPatientScreen(),
+      builder: (context, state) => const PatientScreen(),
     ),
     GoRoute(
       path: '/patient-odontograma/:id',

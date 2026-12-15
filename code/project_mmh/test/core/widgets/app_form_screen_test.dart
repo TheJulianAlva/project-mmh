@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_form_screen.dart';
 import 'package:project_mmh/core/presentation/widgets/app_help.dart';
 import 'package:project_mmh/core/presentation/widgets/app_text_field.dart';
@@ -433,6 +434,84 @@ void main() {
       expect(p.saves, 1);
       expect(p.values.single['contenido'], 'hola');
       expect(find.text('abrir'), findsOneWidget);
+    });
+
+    testWidgets('dos toques seguidos en Guardar llaman onSave una sola vez', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      var saves = 0;
+      await tester.pumpWidget(
+        await appHarness(
+          AppFormScreen(
+            title: 'Paciente',
+            onSave: (_) {
+              saves++;
+              return gate.future;
+            },
+            child: AppTextField.singleLine(name: 'nombre', label: 'Nombre'),
+          ),
+        ),
+      );
+
+      // Sin frame entre los toques: el botón aún no se ha redibujado.
+      await tester.tap(find.text('Guardar'));
+      await tester.tap(find.byType(AppButton).last);
+      await tester.pump();
+
+      expect(saves, 1);
+      gate.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('handlesNavigation: guardar y borrar no cierran la pantalla', (
+      tester,
+    ) async {
+      var saves = 0;
+      var deletes = 0;
+      await tester.pumpWidget(
+        await appHarness(
+          Builder(
+            builder:
+                (context) => Scaffold(
+                  body: ElevatedButton(
+                    onPressed:
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder:
+                                (_) => AppFormScreen(
+                                  title: 'Paciente',
+                                  handlesNavigation: true,
+                                  onSave: (_) async => saves++,
+                                  onDelete: () async => deletes++,
+                                  deleteTitle: 'Eliminar paciente',
+                                  child: AppTextField.singleLine(
+                                    name: 'nombre',
+                                    label: 'Nombre',
+                                  ),
+                                ),
+                          ),
+                        ),
+                    child: const Text('abrir'),
+                  ),
+                ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(saves, 1);
+      expect(find.text('Paciente'), findsWidgets, reason: 'sigue abierta');
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Eliminar').last);
+      await tester.pumpAndSettle();
+      expect(deletes, 1);
+      expect(find.text('Paciente'), findsWidgets, reason: 'sigue abierta');
     });
 
     testWidgets('con cambios pregunta al salir; sin cambios no', (

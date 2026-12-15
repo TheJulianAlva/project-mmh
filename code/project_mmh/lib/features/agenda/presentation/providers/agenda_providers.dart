@@ -24,6 +24,8 @@ final selectedDateProvider = StateProvider<DateTime>((ref) {
 final allSesionesProvider = FutureProvider.autoDispose<List<Sesion>>((
   ref,
 ) async {
+  // Borrar una clínica o periodo borra sus sesiones en cascada.
+  ref.watch(clinicasUpdateSignalProvider);
   final repo = ref.watch(agendaRepositoryProvider);
   return await repo.getAllSesiones();
 });
@@ -35,6 +37,7 @@ final statusFilterProvider = StateProvider<EstadoAsistencia?>((ref) => null);
 
 final enrichedSesionesProvider =
     FutureProvider.autoDispose<List<SesionRichModel>>((ref) async {
+      ref.watch(clinicasUpdateSignalProvider);
       final repo = ref.watch(agendaRepositoryProvider);
       return await repo.getEnrichedSesiones();
     });
@@ -104,6 +107,7 @@ final tratamientoByIdProvider = FutureProvider.family<Tratamiento?, int>((
   ref,
   idTratamiento,
 ) async {
+  ref.watch(clinicasUpdateSignalProvider);
   final repo = ref.watch(agendaRepositoryProvider);
   return await repo.getTratamientoById(idTratamiento);
 });
@@ -132,6 +136,7 @@ final allTratamientosRichProvider = FutureProvider.autoDispose
 
 final sesionesByTratamientoProvider = FutureProvider.autoDispose
     .family<List<Sesion>, int>((ref, idTratamiento) async {
+      ref.watch(clinicasUpdateSignalProvider);
       final repo = ref.watch(agendaRepositoryProvider);
       return await repo.getSesionesByTratamiento(idTratamiento);
     });

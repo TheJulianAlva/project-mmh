@@ -1,0 +1,9 @@
+// Fixture del guardarraíl de formularios: las líneas 3, 4, 5 y 6 deben marcarse.
+void ejemplo(BuildContext context) {
+  FormBuilderDropdown<int>(name: 'x', items: const []);
+  showDialog(context: context, builder: (_) => const AlertDialog());
+  showCupertinoDialog<void>(context: context, builder: (_) => const SizedBox());
+  showDialog<void>(context: context, builder: (_) => const SizedBox());
+}
+
+// AlertDialog( y showDialog( en un comentario no cuentan.

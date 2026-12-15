@@ -193,7 +193,7 @@ class PatientDetailScreen extends ConsumerWidget {
             },
           ),
           const SizedBox(height: AppSpacing.lg),
-          if (patient.telefono != null) ...[
+          if (patient.telefono?.trim().isNotEmpty ?? false) ...[
             AppButton.primary(
               label: 'Contactar por WhatsApp',
               icon: Icons.chat,

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:project_mmh/core/services/image_service.dart';
 import 'package:project_mmh/features/pacientes/data/repositories/patient_repository.dart';
 import 'package:project_mmh/features/pacientes/domain/patient.dart';
 
@@ -6,6 +7,9 @@ import 'package:project_mmh/features/pacientes/domain/patient.dart';
 final patientRepositoryProvider = Provider<PatientRepository>((ref) {
   return PatientRepository();
 });
+
+// Servicio de imágenes (se sustituye en tests).
+final imageServiceProvider = Provider<ImageService>((ref) => ImageService());
 
 // Patients Notifier Provider
 final patientsProvider = AsyncNotifierProvider<PatientsNotifier, List<Patient>>(

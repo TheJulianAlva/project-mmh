@@ -13,16 +13,12 @@ const _helper = 'lib/core/presentation/widgets/app_feedback.dart';
 /// Archivos que aún tienen `SnackBar` a mano. Solo puede encogerse: al migrar
 /// uno, bórralo de aquí (el test lo exige).
 const _legacy = <String>{
-  'lib/features/agenda/presentation/screens/appointment_create_screen.dart',
   'lib/features/agenda/presentation/screens/treatment_detail_screen.dart',
   'lib/features/agenda/presentation/widgets/session_action_dialog.dart',
   'lib/features/agenda/presentation/widgets/session_edit_dialog.dart',
   'lib/features/agenda/presentation/widgets/treatment_edit_dialog.dart',
-  'lib/features/clinicas_metas/presentation/screens/clinicas_metas_screen.dart',
   'lib/features/diagnosis/presentation/screens/diagnosis_result_screen.dart',
   'lib/features/odontograma/presentation/screens/odontograma_screen.dart',
-  'lib/features/pacientes/presentation/screens/add_patient_screen.dart',
-  'lib/features/pacientes/presentation/screens/edit_patient_screen.dart',
   'lib/features/pacientes/presentation/screens/patient_detail_screen.dart',
   'lib/features/settings/presentation/screens/reminders_settings_screen.dart',
 };

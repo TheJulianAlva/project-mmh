@@ -60,6 +60,7 @@ class AppFormScreen extends ConsumerStatefulWidget {
     this.help,
     this.attachments,
     this.formKey,
+    this.handlesNavigation = false,
   });
 
   final String title;
@@ -93,6 +94,11 @@ class AppFormScreen extends ConsumerStatefulWidget {
   final Widget? attachments;
 
   final GlobalKey<FormBuilderState>? formKey;
+
+  /// Si es `true`, `onSave` (modo manual) y `onDelete` navegan por su cuenta
+  /// (p. ej. ir a otra ruta con `go_router`) y esta pantalla no hace `pop`
+  /// después de guardar o borrar.
+  final bool handlesNavigation;
 
   @override
   ConsumerState<AppFormScreen> createState() => _AppFormScreenState();
@@ -204,6 +210,7 @@ class _AppFormScreenState extends ConsumerState<AppFormScreen>
   }
 
   Future<void> _manualSave() async {
+    if (_manualSaving) return; // un segundo toque antes de que se redibuje
     final form = _formKey.currentState;
     if (form == null || !form.saveAndValidate()) return;
     setState(() => _manualSaving = true);
@@ -211,7 +218,7 @@ class _AppFormScreenState extends ConsumerState<AppFormScreen>
       await widget.onSave(Map<String, dynamic>.of(form.value));
       if (!mounted) return;
       setState(() => _manualDirty = false);
-      Navigator.of(context).pop();
+      if (!widget.handlesNavigation) Navigator.of(context).pop();
     } catch (e, st) {
       if (mounted) showAppError(context, e, accion: 'guardar');
       debugPrintStack(stackTrace: st);
@@ -235,7 +242,7 @@ class _AppFormScreenState extends ConsumerState<AppFormScreen>
     _autosave.cancel();
     try {
       await widget.onDelete!();
-      if (mounted) Navigator.of(context).pop();
+      if (mounted && !widget.handlesNavigation) Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       if (widget.autosave && hadUnsaved) _autosave.markChanged();
