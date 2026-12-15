@@ -46,6 +46,7 @@ dev_dependencies:
   json_serializable: ^6.9.5
   flutter_launcher_icons: ^0.13.1
   flutter_native_splash: ^2.4.4
+  sqflite_common_ffi: ^2.4.8
 
 dependency_overrides:
   # url_launcher_android >= 6.3.26 exige AGP 8.9.1+ (androidx.core 1.17.0 /
