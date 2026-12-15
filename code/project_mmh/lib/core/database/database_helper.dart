@@ -4,13 +4,21 @@ import 'package:path/path.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
-  static Database? _database;
 
   factory DatabaseHelper() {
     return _instance;
   }
 
-  DatabaseHelper._internal();
+  DatabaseHelper._internal() : _pathOverride = null;
+
+  /// Instancia independiente (no singleton) sobre [path], con las mismas
+  /// migraciones y configuración que producción. Solo para tests.
+  @visibleForTesting
+  DatabaseHelper.forTesting(String path) : _pathOverride = path;
+
+  /// Ruta alternativa a la base de producción; `null` usa la ruta de la app.
+  final String? _pathOverride;
+  Database? _database;
 
   static const int _databaseVersion = 4;
 
@@ -20,8 +28,17 @@ class DatabaseHelper {
     return _database!;
   }
 
+  /// Cierra la conexión. La siguiente lectura de [database] la reabre.
+  Future<void> close() async {
+    final db = _database;
+    _database = null;
+    await db?.close();
+  }
+
   Future<Database> _initDatabase() async {
-    String path = join(await getDatabasesPath(), 'odontologia_student.db');
+    final path =
+        _pathOverride ??
+        join(await getDatabasesPath(), 'odontologia_student.db');
     return await openDatabase(
       path,
       version: _databaseVersion,
