@@ -79,7 +79,9 @@ Contenido del contenedor:
   `incluyeImagenes` (true/false).
 - Copia de la base: se cierra la conexión un instante, se copia el archivo y
   se reabre. No se usa `VACUUM INTO` porque requiere SQLite 3.27 y la app
-  soporta Android 5 (minSdk 21), cuyo SQLite del sistema es anterior.
+  tiene como mínimo Android 7 (minSdk 24, el valor por defecto de Flutter; el
+  21 de `pubspec.yaml` solo afecta al generador de iconos), y no se verificó que
+  su SQLite del sistema llegue a esa versión.
 - La carpeta `patient_images/` **solo si** se eligió "Incluir imágenes".
 - Preferencias: tema, último periodo visto y ajustes de recordatorios.
 

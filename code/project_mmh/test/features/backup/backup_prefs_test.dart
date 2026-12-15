@@ -70,4 +70,14 @@ void main() {
     expect(prefs.getString('backup_recovery_pub'), 'conservar');
     expect(prefs.containsKey('desconocida'), isFalse);
   });
+
+  test('el estado del bloqueo de la app no viaja en el respaldo', () async {
+    await prefs.setBool('app_lock_enabled', true);
+    await prefs.setString('theme_mode', 'dark');
+
+    expect(store.exportPortable(), {'theme_mode': 'dark'});
+
+    await store.importPortable({'app_lock_enabled': false});
+    expect(prefs.getBool('app_lock_enabled'), isTrue);
+  });
 }

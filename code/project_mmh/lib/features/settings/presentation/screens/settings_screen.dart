@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:project_mmh/features/app_lock/presentation/widgets/app_lock_tile.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_card.dart';
 import 'package:project_mmh/core/presentation/widgets/app_list_tile.dart';
@@ -212,6 +213,7 @@ class SettingsScreen extends ConsumerWidget {
                       trailing: chevron,
                       onTap: () => context.go('/settings/clinicas-metas'),
                     ),
+                    const AppLockTile(),
                     AppListTile(
                       icon: Icons.backup_outlined,
                       title: 'Datos y respaldo',

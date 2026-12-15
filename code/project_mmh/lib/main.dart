@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:project_mmh/features/app_lock/data/app_lock_session.dart';
+import 'package:project_mmh/features/app_lock/presentation/providers/app_lock_providers.dart';
+import 'package:project_mmh/features/app_lock/presentation/widgets/app_lock_gate.dart';
 import 'package:project_mmh/core/presentation/widgets/restartable_provider_scope.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project_mmh/core/router/app_router.dart';
@@ -21,11 +24,17 @@ void main() async {
   );
   final prefs = await SharedPreferences.getInstance();
 
+  // Una sola vez por proceso: sobrevive al reinicio de providers.
+  final lockSession = AppLockSession();
+
   runApp(
     RestartableProviderScope(
       create:
           () => ProviderContainer(
-            overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              appLockSessionProvider.overrideWithValue(lockSession),
+            ],
           ),
       // Fuera del critical path del arranque (y tras cada restauración):
       // reprogramar recordatorios con los datos vigentes.
@@ -59,6 +68,7 @@ class MainApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       routerConfig: appRouter,
+      builder: (context, child) => AppLockGate(child: child!),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

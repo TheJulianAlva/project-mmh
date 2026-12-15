@@ -49,5 +49,7 @@
 		<false/>
 		<key>UIViewControllerBasedStatusBarAppearance</key>
 		<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Klinik usa Face ID para desbloquear la app y proteger los datos de tus pacientes.</string>
 	</dict>
 </plist>
