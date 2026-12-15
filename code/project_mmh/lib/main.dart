@@ -10,6 +10,8 @@ import 'package:project_mmh/core/services/notification_service.dart';
 import 'package:project_mmh/core/services/image_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:project_mmh/features/backup/data/backup_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:project_mmh/features/core/presentation/providers/preferences_provider.dart';
 import 'package:project_mmh/features/core/presentation/providers/theme_provider.dart';
@@ -46,6 +48,12 @@ void main() async {
       child: const MainApp(),
     ),
   );
+
+  // Quita el respaldo que se compartió en la sesión anterior (ya no hace falta
+  // y puede pesar mucho). Un fallo aquí no debe afectar al arranque.
+  getTemporaryDirectory()
+      .then(BackupService.deleteLeftovers)
+      .catchError((Object _) {});
 
   // Procesar el tap de notificación que abrió la app en frío (una vez montado
   // el router).

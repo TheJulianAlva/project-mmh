@@ -9,6 +9,7 @@ import 'package:project_mmh/features/backup/data/backup_crypto.dart';
 import 'package:project_mmh/features/backup/data/backup_environment.dart';
 import 'package:project_mmh/features/backup/data/recovery_key.dart';
 import 'package:project_mmh/features/backup/domain/backup_manifest.dart';
+import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 import 'package:sqflite/sqflite.dart' show Sqflite;
 
 /// Crea respaldos cifrados y administra la clave de recuperación.
@@ -27,7 +28,9 @@ class BackupService {
   }
 
   /// Crea el respaldo en la carpeta temporal y devuelve el archivo `.klk`.
-  /// El llamador lo comparte; se borra al crear el siguiente.
+  /// El llamador lo comparte o lo borra; si lo comparte, el archivo se
+  /// elimina al arrancar la app o al crear el siguiente (la app que lo recibe
+  /// puede seguir leyéndolo cuando se cierra la hoja de compartir).
   Future<File> createBackup({
     required String password,
     required bool includeImages,
@@ -39,7 +42,7 @@ class BackupService {
       );
     }
     final now = _env.now();
-    _deleteOldBackups();
+    deleteLeftovers(_env.tempDir);
 
     final work = await Directory(
       p.join(_env.tempDir.path, 'klinik_backup_${now.microsecondsSinceEpoch}'),
@@ -90,7 +93,6 @@ class BackupService {
         );
       });
 
-      await _env.backupPrefs.markBackupCreated(now);
       return File(outputPath);
     } finally {
       if (work.existsSync()) work.deleteSync(recursive: true);
@@ -113,8 +115,23 @@ class BackupService {
     ];
   }
 
-  void _deleteOldBackups() {
-    for (final entity in _env.tempDir.listSync()) {
+  /// Registra el respaldo como hecho según lo que respondió la hoja de
+  /// compartir. Un archivo que no salió del teléfono no cuenta como respaldo,
+  /// así que si el usuario la cerró sin elegir destino no se registra nada.
+  /// Si la plataforma no informa el resultado se asume que sí lo envió, para
+  /// no dejar el aviso de Inicio activo para siempre.
+  /// Devuelve si se registró.
+  Future<bool> recordShare(ShareResultStatus status) async {
+    if (status == ShareResultStatus.dismissed) return false;
+    await _env.backupPrefs.markBackupDelivered(_env.now());
+    return true;
+  }
+
+  /// Borra los `.klk` que hayan quedado en [tempDir]. El respaldo solo existe
+  /// para entregarlo a la hoja de compartir; no es una copia que se conserve.
+  static void deleteLeftovers(Directory tempDir) {
+    if (!tempDir.existsSync()) return;
+    for (final entity in tempDir.listSync()) {
       final name = p.basename(entity.path);
       if (entity is File &&
           name.startsWith('Klinik-respaldo-') &&

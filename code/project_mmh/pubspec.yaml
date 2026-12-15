@@ -57,6 +57,9 @@ dependency_overrides:
   # androidx.browser 1.9.0); el proyecto usa AGP 8.7.0. Se fija a la última
   # versión compatible hasta que se actualice el toolchain de Android.
   url_launcher_android: 6.3.25
+  # local_auth_android >= 2.0.4 exige androidx.core 1.17.0+ y por tanto
+  # AGP 8.9.1+. Mismo motivo y misma salida que la de arriba.
+  local_auth_android: 2.0.3
 
 flutter_launcher_icons:
   android: "launcher_icon"

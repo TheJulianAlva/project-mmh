@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 import 'package:project_mmh/features/backup/data/backup_container.dart';
 import 'package:project_mmh/features/backup/data/backup_crypto.dart';
 import 'package:project_mmh/features/backup/data/backup_service.dart';
@@ -157,17 +158,15 @@ void main() {
     });
 
     test(
-      'registra la fecha del último respaldo y no deja basura temporal',
+      'crear el archivo no registra la fecha y no deja basura temporal',
       () async {
         await service.createBackup(
           password: 'una-contraseña',
           includeImages: false,
         );
 
-        expect(
-          env.environment.backupPrefs.lastBackupAt,
-          DateTime(2026, 12, 14, 10, 30),
-        );
+        // Sigue la fecha sembrada: un archivo sin compartir no es un respaldo.
+        expect(env.environment.backupPrefs.lastBackupAt, DateTime(2020));
         final leftovers = env.tempDir.listSync().where(
           (e) => p.basename(e.path).startsWith('klinik_backup_'),
         );
@@ -211,6 +210,54 @@ void main() {
         includeImages: false,
       );
       expect(stale.existsSync(), isFalse);
+    });
+  });
+
+  group('recordShare', () {
+    for (final status in [
+      ShareResultStatus.success,
+      ShareResultStatus.unavailable,
+    ]) {
+      test('con $status registra la fecha del respaldo', () async {
+        final recorded = await service.recordShare(status);
+
+        expect(recorded, isTrue);
+        expect(
+          env.environment.backupPrefs.lastBackupAt,
+          DateTime(2026, 12, 14, 10, 30),
+        );
+      });
+    }
+
+    test('si se cierra la hoja sin elegir, no cambia la fecha', () async {
+      final recorded = await service.recordShare(ShareResultStatus.dismissed);
+
+      expect(recorded, isFalse);
+      expect(env.environment.backupPrefs.lastBackupAt, DateTime(2020));
+    });
+  });
+
+  group('deleteLeftovers', () {
+    test('borra los .klk y deja los demás archivos', () {
+      final klk = File(
+        p.join(env.tempDir.path, 'Klinik-respaldo-2026-12-14.klk'),
+      )..writeAsStringSync('respaldo');
+      final other = File(p.join(env.tempDir.path, 'foto.jpg'))
+        ..writeAsStringSync('no es un respaldo');
+
+      BackupService.deleteLeftovers(env.tempDir);
+
+      expect(klk.existsSync(), isFalse);
+      expect(other.existsSync(), isTrue);
+    });
+
+    test('no falla si la carpeta no existe', () {
+      expect(
+        () => BackupService.deleteLeftovers(
+          Directory(p.join(env.tempDir.path, 'no-existe')),
+        ),
+        returnsNormally,
+      );
     });
   });
 }

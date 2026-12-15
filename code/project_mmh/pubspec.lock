@@ -710,13 +710,13 @@ packages:
     source: hosted
     version: "3.0.3"
   local_auth_android:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
       name: local_auth_android
-      sha256: "19635c500b0fdcec893a82fb175f94f9c26dee07416cb226d1e4a68f9e38b318"
+      sha256: "04dd9050b59cb4bcaf051d44eec65865779a9b2f6daccc523f59f96b565a5d54"
       url: "https://pub.dev"
     source: hosted
-    version: "2.3.2"
+    version: "2.0.3"
   local_auth_darwin:
     dependency: transitive
     description:

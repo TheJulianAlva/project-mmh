@@ -28,9 +28,9 @@ void main() {
     expect(store.recoveryConfiguredAt, at);
   });
 
-  test('markBackupCreated y dismissReminder guardan sus fechas', () async {
+  test('markBackupDelivered y dismissReminder guardan sus fechas', () async {
     final at = DateTime(2026, 12, 14, 9);
-    await store.markBackupCreated(at);
+    await store.markBackupDelivered(at);
     await store.dismissReminder(at.add(const Duration(hours: 1)));
     expect(store.lastBackupAt, at);
     expect(store.reminderDismissedAt, at.add(const Duration(hours: 1)));

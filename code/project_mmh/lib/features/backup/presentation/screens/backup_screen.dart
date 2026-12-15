@@ -68,7 +68,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       password: request.password,
       includeImages: request.includeImages,
     );
-    ref.read(backupStateProvider.notifier).refresh();
     if (!mounted) return;
     setState(() => _busy = false);
     final share = await showAppConfirm(
@@ -76,15 +75,22 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       title: 'Respaldo creado',
       message:
           'Este respaldo solo te sirve si lo guardas fuera del teléfono. '
-          'Envíalo a Drive, a tu correo o a un chat contigo mismo.',
+          'Envíalo a Drive, a tu correo o a un chat contigo mismo. '
+          'Si cancelas, no se guarda ningún archivo.',
       confirmLabel: 'Compartir',
-      cancelLabel: 'Ahora no',
     );
-    if (share && mounted) {
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], subject: 'Respaldo de Klinik'),
-      );
+    if (!share || !mounted) {
+      // Nadie lo va a leer: no se deja ocupando espacio en el teléfono.
+      if (file.existsSync()) await file.delete();
+      return;
     }
+    // Si se comparte, no se borra aquí: la app destino puede seguir leyéndolo
+    // al cerrarse la hoja. Se limpia al arrancar o al crear otro respaldo.
+    final result = await SharePlus.instance.share(
+      ShareParams(files: [XFile(file.path)], subject: 'Respaldo de Klinik'),
+    );
+    await service.recordShare(result.status);
+    ref.read(backupStateProvider.notifier).refresh();
   });
 
   Future<void> _regenerateKey() => _run(() async {

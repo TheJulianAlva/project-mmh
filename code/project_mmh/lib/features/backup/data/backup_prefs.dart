@@ -31,7 +31,7 @@ class BackupPrefs {
     await _prefs.setString(_keyRecoveryAt, at.toIso8601String());
   }
 
-  Future<void> markBackupCreated(DateTime at) =>
+  Future<void> markBackupDelivered(DateTime at) =>
       _prefs.setString(_keyLastAt, at.toIso8601String());
 
   Future<void> dismissReminder(DateTime at) =>
