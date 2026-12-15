@@ -110,7 +110,7 @@ void main() {
   });
 
   test('getAllNotas ordena de la más reciente a la más antigua', () async {
-    await repo.insertNota(lista(fecha: '2026-09-01T10:00:00.000'));
+    await repo.insertNota(lista()); // fecha por defecto: 2026-09-01
     await repo.insertNota(lista(fecha: '2026-09-03T10:00:00.000'));
     await repo.insertNota(lista(fecha: '2026-09-02T10:00:00.000'));
 

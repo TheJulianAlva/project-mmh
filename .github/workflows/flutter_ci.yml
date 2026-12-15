@@ -34,6 +34,8 @@ jobs:
       - name: 🔍 Run Flutter Analyze
         run: flutter analyze --no-fatal-infos
 
+      - name: 🗄️ Install SQLite (tests de base de datos)
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
       - name: 🧪 Run tests
         run: flutter test --no-pub
-        continue-on-error: true
