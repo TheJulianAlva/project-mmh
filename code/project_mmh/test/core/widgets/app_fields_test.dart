@@ -88,4 +88,17 @@ void main() {
     expect(field.keyboardType, TextInputType.phone);
     expect(field.maxLength, 10);
   });
+
+  testWidgets('AppTextField.password oculta el texto', (t) async {
+    await t.pumpWidget(
+      wrap(
+        FormBuilder(
+          child: AppTextField.password(name: 'pw', label: 'Contraseña'),
+        ),
+      ),
+    );
+    final field = t.widget<TextField>(find.byType(TextField));
+    expect(field.obscureText, isTrue);
+    expect(field.autocorrect, isFalse);
+  });
 }

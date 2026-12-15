@@ -213,6 +213,13 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.go('/settings/clinicas-metas'),
                     ),
                     AppListTile(
+                      icon: Icons.backup_outlined,
+                      title: 'Datos y respaldo',
+                      subtitle: 'Respaldar y restaurar tu información',
+                      trailing: chevron,
+                      onTap: () => context.go('/settings/respaldo'),
+                    ),
+                    AppListTile(
                       icon: CupertinoIcons.info_circle_fill,
                       title: 'Acerca de',
                       subtitle: 'Aviso legal e información',

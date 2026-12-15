@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 
-enum _Kind { singleLine, multiline, number, phone, decimal }
+enum _Kind { singleLine, multiline, number, phone, decimal, password }
 
 /// Envuelve `FormBuilderTextField` con la decoración del tema. Variantes:
 /// una línea, multilínea, numérica y teléfono. Acepta `maxLength` para
@@ -111,6 +111,20 @@ class AppTextField extends StatelessWidget {
     maxLength: maxLength,
   );
 
+  /// Contraseña: texto oculto, sin sugerencias ni autocorrección.
+  factory AppTextField.password({
+    required String name,
+    required String label,
+    String? Function(String?)? validator,
+    String? hintText,
+  }) => AppTextField._(
+    _Kind.password,
+    name: name,
+    label: label,
+    validator: validator,
+    hintText: hintText,
+  );
+
   final _Kind _kind;
   final String name;
   final String label;
@@ -130,19 +144,26 @@ class AppTextField extends StatelessWidget {
       maxLines: _kind == _Kind.multiline ? (maxLines ?? 4) : 1,
       minLines: _kind == _Kind.multiline ? minLines : null,
       maxLength: maxLength,
+      obscureText: _kind == _Kind.password,
+      enableSuggestions: _kind != _Kind.password,
+      autocorrect: _kind != _Kind.password,
       keyboardType: switch (_kind) {
         _Kind.number => TextInputType.number,
         _Kind.decimal => const TextInputType.numberWithOptions(decimal: true),
         _Kind.phone => TextInputType.phone,
         _Kind.multiline => TextInputType.multiline,
         _Kind.singleLine => TextInputType.text,
+        _Kind.password => TextInputType.visiblePassword,
       },
       inputFormatters: switch (_kind) {
         _Kind.number => [FilteringTextInputFormatter.digitsOnly],
         _Kind.decimal => [
           FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
         ],
-        _Kind.phone || _Kind.multiline || _Kind.singleLine => null,
+        _Kind.phone ||
+        _Kind.multiline ||
+        _Kind.singleLine ||
+        _Kind.password => null,
       },
       decoration: InputDecoration(labelText: label, hintText: hintText),
     );

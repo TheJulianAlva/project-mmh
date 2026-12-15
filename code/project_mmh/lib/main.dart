@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:project_mmh/core/presentation/widgets/restartable_provider_scope.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project_mmh/core/router/app_router.dart';
 import 'package:project_mmh/core/theme/app_theme.dart';
@@ -20,19 +21,27 @@ void main() async {
   );
   final prefs = await SharedPreferences.getInstance();
 
-  final container = ProviderContainer(
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-  );
-
   runApp(
-    UncontrolledProviderScope(container: container, child: const MainApp()),
+    RestartableProviderScope(
+      create:
+          () => ProviderContainer(
+            overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          ),
+      // Fuera del critical path del arranque (y tras cada restauración):
+      // reprogramar recordatorios con los datos vigentes.
+      onContainerReady:
+          (container) =>
+              container
+                  .read(reminderSettingsProvider.notifier)
+                  .refreshNotifications(),
+      child: const MainApp(),
+    ),
   );
 
-  // Fuera del critical path del arranque: reprogramar recordatorios y procesar
-  // el tap de notificación que abrió la app en frío (una vez montado el router).
+  // Procesar el tap de notificación que abrió la app en frío (una vez montado
+  // el router).
   WidgetsBinding.instance.addPostFrameCallback((_) {
     NotificationService.instance.consumePendingLaunch();
-    container.read(reminderSettingsProvider.notifier).refreshNotifications();
   });
 }
 

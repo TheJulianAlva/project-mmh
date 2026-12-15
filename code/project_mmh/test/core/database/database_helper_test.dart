@@ -93,4 +93,10 @@ void main() {
     expect(rows, hasLength(1));
     expect(rows.first['nombre_periodo'], 'futuro');
   });
+
+  test('path expone la ruta del archivo y schemaVersion la versión actual',
+      () async {
+    expect(await helper.path, testDb.path);
+    expect(DatabaseHelper.schemaVersion, 4);
+  });
 }

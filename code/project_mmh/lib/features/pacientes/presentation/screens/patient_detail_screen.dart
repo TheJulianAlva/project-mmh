@@ -90,6 +90,8 @@ class PatientDetailScreen extends ConsumerWidget {
                         ImageService.resolveFile(patient.imagenesPaths.first),
                       )
                       : null,
+              onBackgroundImageError:
+                  patient.imagenesPaths.isNotEmpty ? (_, __) {} : null,
               child:
                   patient.imagenesPaths.isEmpty
                       ? const Icon(Icons.person, size: 50)
@@ -288,6 +290,16 @@ class PatientDetailScreen extends ConsumerWidget {
                                         borderRadius: BorderRadius.circular(16),
                                         child: Image.file(
                                           ImageService.resolveFile(path),
+                                          errorBuilder:
+                                              (_, __, ___) => const Padding(
+                                                padding: EdgeInsets.all(
+                                                  AppSpacing.xl,
+                                                ),
+                                                child: Icon(
+                                                  Icons.broken_image_outlined,
+                                                  size: 48,
+                                                ),
+                                              ),
                                         ),
                                       ),
                                       IconButton(

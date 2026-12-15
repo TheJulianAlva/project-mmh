@@ -22,6 +22,15 @@ class DatabaseHelper {
 
   static const int _databaseVersion = 4;
 
+  /// Versión actual del esquema (para validar respaldos de versiones futuras).
+  static int get schemaVersion => _databaseVersion;
+
+  static const String _databaseName = 'odontologia_student.db';
+
+  /// Ruta del archivo de la base de datos.
+  Future<String> get path async =>
+      _pathOverride ?? join(await getDatabasesPath(), _databaseName);
+
   Future<Database> get database async {
     if (_database != null) return _database!;
     _database = await _initDatabase();
@@ -36,11 +45,9 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
-    final path =
-        _pathOverride ??
-        join(await getDatabasesPath(), 'odontologia_student.db');
+    final dbPath = await path;
     return await openDatabase(
-      path,
+      dbPath,
       version: _databaseVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,

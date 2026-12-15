@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:project_mmh/features/backup/presentation/screens/backup_screen.dart';
 import 'package:project_mmh/features/clinicas_metas/presentation/screens/clinicas_metas_screen.dart';
 import 'package:project_mmh/features/pacientes/presentation/screens/patients_screen.dart';
 import 'package:project_mmh/features/pacientes/presentation/screens/add_patient_screen.dart';
@@ -121,6 +122,10 @@ final appRouter = GoRouter(
                 GoRoute(
                   path: 'recordatorios',
                   builder: (context, state) => const RemindersSettingsScreen(),
+                ),
+                GoRoute(
+                  path: 'respaldo',
+                  builder: (context, state) => const BackupScreen(),
                 ),
               ],
             ),
