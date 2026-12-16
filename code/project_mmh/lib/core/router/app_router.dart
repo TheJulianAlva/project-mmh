@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/presentation/widgets/app_focus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -28,6 +29,7 @@ import 'package:project_mmh/features/notas/presentation/screens/cotizacion_scree
 final appRouter = GoRouter(
   initialLocation: '/dashboard',
   debugLogDiagnostics: kDebugMode,
+  observers: [AppFocusObserver()],
   errorBuilder: (context, state) => _RouteErrorScreen(error: state.error),
   routes: [
     StatefulShellRoute.indexedStack(

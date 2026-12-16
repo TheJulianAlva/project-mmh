@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:project_mmh/core/presentation/widgets/app_focus.dart';
 import 'package:project_mmh/features/app_lock/data/app_lock_session.dart';
 import 'package:project_mmh/features/app_lock/presentation/providers/app_lock_providers.dart';
 import 'package:project_mmh/features/app_lock/presentation/widgets/app_lock_gate.dart';
@@ -76,7 +77,9 @@ class MainApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       routerConfig: appRouter,
-      builder: (context, child) => AppLockGate(child: child!),
+      builder:
+          (context, child) =>
+              AppFocusDismisser(child: AppLockGate(child: child!)),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

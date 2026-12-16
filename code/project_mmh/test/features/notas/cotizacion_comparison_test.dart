@@ -160,4 +160,50 @@ void main() {
     expect(c.combined.total, 200);
     expect(c.combined.unquoted.map((i) => i.nombre), ['Guantes', 'Adhesivo']);
   });
+
+  group('varias ofertas', () {
+    final multi = _cot(20, 'Multi', [
+      _resina.copyWith(
+        precioUnitario: 200,
+        etiquetaPrecio: '3M',
+        alternativas: const [
+          OfertaPrecio(id: 'gen', etiqueta: 'Genérica', precio: 150),
+        ],
+      ),
+    ]);
+    final otro = _cot(21, 'Otro', [_p(_resina, 180)]);
+    final c = _build([multi, otro]);
+    final row = c.rows.first;
+
+    test('subtotal es la oferta más barata del proveedor', () {
+      expect(row.subtotal[20], 300);
+    });
+
+    test('offers lista todas las ofertas de menor a mayor', () {
+      expect(row.offers[20]!.map((o) => o.id), ['gen', kOfertaPrincipal]);
+      expect(row.offers[20]!.map((o) => o.subtotal), [300, 400]);
+      expect(row.offers[21]!.length, 1);
+    });
+
+    test('subtotalFor usa la oferta elegida', () {
+      expect(row.subtotalFor(20, kOfertaPrincipal), 400);
+    });
+
+    test('subtotalFor con oferta inexistente o nula cae en la más barata', () {
+      expect(row.subtotalFor(20, 'nada'), 300);
+      expect(row.subtotalFor(20, null), 300);
+      expect(row.subtotalFor(99, null), isNull);
+    });
+
+    test('precio por total usa la cantidad de la cotización', () {
+      final t = _cot(22, 'Total', [
+        _resina.copyWith(cantidad: 3, precioTotal: 360),
+      ]);
+      expect(_build([t, otro]).rows.first.subtotal[22], 240);
+    });
+
+    test('la combinación usa la más barata', () {
+      expect(c.combined.total, 300);
+    });
+  });
 }

@@ -30,3 +30,6 @@ const int kEdadMaxPaciente = 120;
 
 /// Máximo de fotos por nota.
 const int kMaxImagenesPorNota = 4;
+
+/// Máximo de precios (ofertas) que puede tener un ítem de una cotización.
+const int kMaxOfertasPorItem = 4;

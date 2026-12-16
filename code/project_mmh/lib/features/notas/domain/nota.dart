@@ -48,7 +48,7 @@ abstract class Nota with _$Nota {
 
   /// Suma `cantidad * precioUnitario` de los ítems (usado en notas `cotizacion`).
   double get totalCotizacion =>
-      items.fold(0.0, (sum, i) => sum + (i.cantidad * (i.precioUnitario ?? 0)));
+      items.fold(0.0, (sum, i) => sum + (i.cantidad * (i.masBarata?.unitario ?? 0)));
 }
 
 List<NotaItem> _parseItems(Object? value) {

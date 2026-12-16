@@ -6,6 +6,7 @@ import 'package:project_mmh/core/presentation/widgets/app_form_screen.dart';
 import 'package:project_mmh/core/presentation/widgets/app_help.dart';
 import 'package:project_mmh/core/presentation/widgets/app_section_header.dart';
 import 'package:project_mmh/core/presentation/widgets/app_text_field.dart';
+import 'package:project_mmh/core/theme/app_spacing.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
@@ -47,8 +48,12 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
 
   /// Proveedor con el que se siembra el campo, una sola vez.
   String? _seedProveedor;
+  String? _seedNotas;
 
   List<NotaItem> _items = [];
+
+  /// Ítems de la lista de materiales de esta cotización.
+  List<NotaItem> _listaItems = const [];
   bool _seeded = false;
 
   @override
@@ -60,9 +65,16 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
   String get _proveedor =>
       (_formKey.currentState?.instantValue['proveedor'] as String?) ?? '';
 
+  bool get _hasNotas =>
+      ((_formKey.currentState?.instantValue['notas'] as String?) ?? '')
+          .trim()
+          .isNotEmpty;
+
   Future<void> _save(Map<String, dynamic> v) async {
     final notifier = ref.read(notasProvider.notifier);
     final proveedor = v['proveedor'] as String;
+    final notas = (v['notas'] as String?)?.trim();
+    final contenido = (notas == null || notas.isEmpty) ? null : notas;
     final current = _current;
     if (current == null) {
       final nota = Nota(
@@ -71,6 +83,7 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
         idNotaRelacionada: widget.listaId,
         proveedor: proveedor,
         items: List.of(_items),
+        contenido: contenido,
       );
       final id = await notifier.addNota(nota);
       _current = nota.copyWith(idNota: id);
@@ -79,6 +92,7 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
       final updated = current.copyWith(
         proveedor: proveedor,
         items: List.of(_items),
+        contenido: contenido,
       );
       await notifier.updateNota(updated);
       _current = updated;
@@ -102,7 +116,8 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
           () =>
               _current == null &&
               _proveedor.trim().isEmpty &&
-              !_items.any((i) => i.precioUnitario != null) &&
+              !_items.any((i) => i.ofertas.isNotEmpty) &&
+              !_hasNotas &&
               _pending.files.isEmpty,
       blockedReason: () => _proveedor.isEmpty ? 'falta el proveedor' : null,
       onSave: _save,
@@ -128,10 +143,17 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
                 const AppSectionHeader('Ítems'),
                 CotizacionItemChecklist(
                   initialItems: _items,
+                  listaItems: _listaItems,
                   onChanged: (items) {
                     _items = items;
                     AppFormScope.of(scopeContext).markChanged();
                   },
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField.multiline(
+                  name: 'notas',
+                  label: 'Notas',
+                  initialValue: _seedNotas,
                 ),
               ],
             ),
@@ -153,8 +175,15 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
             _seeded = true;
             _current = nota;
             _seedProveedor = nota.proveedor;
+            _seedNotas = nota.contenido;
             _items = List.of(nota.items);
           }
+          _listaItems =
+              ref
+                  .watch(notaByIdProvider(nota.idNotaRelacionada ?? -1))
+                  .valueOrNull
+                  ?.items ??
+              const [];
           return _form();
         },
       );
@@ -172,8 +201,18 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
           // pierden si el usuario no toca ninguno.
           _seeded = true;
           _items =
-              lista.items.map((i) => i.copyWith(precioUnitario: null)).toList();
+              lista.items
+                  .map(
+                    (i) => i.copyWith(
+                      precioUnitario: null,
+                      precioTotal: null,
+                      etiquetaPrecio: null,
+                      alternativas: const [],
+                    ),
+                  )
+                  .toList();
         }
+        _listaItems = lista.items;
         return _form();
       },
     );

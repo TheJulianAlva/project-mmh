@@ -3,6 +3,7 @@ import 'package:project_mmh/features/notas/domain/nota_item.dart';
 
 void main() {
   _idTests();
+  _ofertasTests();
   test('NotaItem round-trip preserva precio_unitario', () {
     const item = NotaItem(
       nombre: 'Guantes',
@@ -42,6 +43,70 @@ void _idTests() {
     test('normalizeItemName recorta, baja a minúsculas y colapsa espacios', () {
       expect(normalizeItemName('  Resina   A2 '), 'resina a2');
       expect(normalizeItemName('GUANTES'), 'guantes');
+    });
+  });
+}
+
+void _ofertasTests() {
+  group('ofertas', () {
+    test('solo con precioUnitario hay una oferta principal', () {
+      const i = NotaItem(nombre: 'R', cantidad: 3, precioUnitario: 150);
+      expect(i.ofertas.length, 1);
+      expect(i.ofertas.single.id, kOfertaPrincipal);
+      expect(i.ofertas.single.unitario, 150);
+      expect(i.masBarata!.unitario, 150);
+    });
+
+    test('precio total se divide entre la cantidad y se recalcula', () {
+      const i = NotaItem(nombre: 'R', cantidad: 3, precioTotal: 360);
+      expect(i.unitPrice, 120);
+      expect(i.copyWith(cantidad: 4).unitPrice, 90);
+    });
+
+    test('alternativas por total y por unidad dan su unitario', () {
+      const i = NotaItem(
+        nombre: 'R',
+        cantidad: 3,
+        precioUnitario: 150,
+        alternativas: [
+          OfertaPrecio(id: 'a', etiqueta: 'Genérica', precio: 360, porTotal: true),
+          OfertaPrecio(id: 'b', precio: 140),
+        ],
+      );
+      expect(i.ofertas.map((o) => o.unitario), [150, 120, 140]);
+      expect(i.masBarata!.id, 'a');
+    });
+
+    test('alternativas sin precio principal cuentan', () {
+      const i = NotaItem(
+        nombre: 'R',
+        cantidad: 2,
+        alternativas: [OfertaPrecio(id: 'a', precio: 80)],
+      );
+      expect(i.ofertas.single.id, 'a');
+    });
+
+    test('sin precios no hay ofertas', () {
+      const i = NotaItem(nombre: 'R', cantidad: 1);
+      expect(i.ofertas, isEmpty);
+      expect(i.masBarata, isNull);
+    });
+
+    test('JSON anterior se lee igual y las alternativas hacen ida y vuelta', () {
+      final viejo = NotaItem.fromJson({
+        'nombre': 'R',
+        'cantidad': 1,
+        'precio_unitario': 10.0,
+      });
+      expect(viejo.alternativas, isEmpty);
+      const i = NotaItem(
+        nombre: 'R',
+        cantidad: 2,
+        precioTotal: 50,
+        etiquetaPrecio: '3M',
+        alternativas: [OfertaPrecio(id: 'a', etiqueta: 'G', precio: 5)],
+      );
+      expect(NotaItem.fromJson(i.toJson()), i);
     });
   });
 }

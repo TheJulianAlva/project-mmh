@@ -149,7 +149,7 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
           AppButton.secondary(
             label: 'Ver paciente',
             icon: Icons.person_outline,
-            onPressed: () => context.push('/pacientes/$paciente'),
+            onPressed: () => context.go('/pacientes/$paciente'),
           ),
         ],
       ],

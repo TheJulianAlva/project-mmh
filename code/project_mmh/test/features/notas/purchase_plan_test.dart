@@ -95,4 +95,21 @@ void main() {
       expect(d.sinDecidir, isEmpty);
     });
   });
+
+  test('PlanEntry idOferta hace ida y vuelta por JSON', () {
+    const e = PlanEntry(
+      idItem: 'r',
+      idCotizacion: 3,
+      idOferta: 'gen',
+      estado: PlanEstado.asignado,
+    );
+    expect(e.toJson()['id_oferta'], 'gen');
+    expect(PlanEntry.fromJson(e.toJson()).idOferta, 'gen');
+  });
+
+  test('sin id_oferta se lee como nulo y no se escribe', () {
+    const e = PlanEntry(idItem: 'r', estado: PlanEstado.pospuesto);
+    expect(e.toJson().containsKey('id_oferta'), isFalse);
+    expect(PlanEntry.fromJson(e.toJson()).idOferta, isNull);
+  });
 }

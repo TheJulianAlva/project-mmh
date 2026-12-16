@@ -201,6 +201,15 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
     );
   }
 
+  /// Guarda lo pendiente de la lista y solo entonces abre [route]: esa
+  /// pantalla lee la lista guardada. Si no se pudo guardar, se queda aquí (el
+  /// motivo ya se muestra en el estado de guardado).
+  Future<void> _saveThenPush(BuildContext scopeContext, String route) async {
+    final router = GoRouter.of(context);
+    final saved = await AppFormScope.of(scopeContext).flush();
+    if (saved && mounted) router.push(route);
+  }
+
   String _deleteMessage(int cotizaciones) {
     if (cotizaciones == 0) return 'Esta acción no se puede deshacer.';
     if (cotizaciones == 1) {
@@ -345,7 +354,8 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
                         label: 'Agregar cotización',
                         icon: Icons.add,
                         onPressed:
-                            () => context.push(
+                            () => _saveThenPush(
+                              scopeContext,
                               '/notas/materiales/$id/cotizacion-nueva',
                             ),
                       ),
@@ -378,7 +388,10 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
                       label: 'Comparar cotizaciones',
                       icon: Icons.compare_arrows,
                       onPressed:
-                          () => context.push('/notas/materiales/$id/comparar'),
+                          () => _saveThenPush(
+                            scopeContext,
+                            '/notas/materiales/$id/comparar',
+                          ),
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xl),

@@ -54,6 +54,22 @@ void main() {
     expect(Nota.fromJson(json).items, isEmpty);
   });
 
+  test('totalCotizacion usa la oferta más barata', () {
+    const nota = Nota(
+      tipo: NotaTipo.cotizacion,
+      fecha: '2026-01-01',
+      items: [
+        NotaItem(
+          nombre: 'A',
+          cantidad: 2,
+          precioUnitario: 10,
+          alternativas: [OfertaPrecio(id: 'x', precio: 8)],
+        ),
+      ],
+    );
+    expect(nota.totalCotizacion, 16);
+  });
+
   test('totalCotizacion suma cantidad * precioUnitario', () {
     const nota = Nota(
       tipo: NotaTipo.cotizacion,

@@ -58,6 +58,7 @@ Future<_Ctx> _pump(
         body: SingleChildScrollView(
           child: AppFormScope(
             markChanged: () => changes.add(1),
+            flush: () async => true,
             child: NotaImagesSection(notaId: notaId, pending: pending),
           ),
         ),

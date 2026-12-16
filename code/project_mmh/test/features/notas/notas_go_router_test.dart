@@ -148,17 +148,47 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final router = GoRouter(
         routes: [
-          GoRoute(
-            path: '/',
-            builder:
-                (context, _) => Scaffold(
-                  body: Center(
-                    child: ElevatedButton(
-                      onPressed: () => context.push('/notas/prepacientes/3'),
-                      child: const Text('abrir'),
-                    ),
+          // Como la app real: «Pacientes» vive en una rama del shell y el
+          // prepaciente es una ruta raíz encima.
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, shell) => shell,
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder:
+                        (context, _) => Scaffold(
+                          body: Center(
+                            child: ElevatedButton(
+                              onPressed:
+                                  () => context.push('/notas/prepacientes/3'),
+                              child: const Text('abrir'),
+                            ),
+                          ),
+                        ),
                   ),
-                ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/pacientes',
+                    builder:
+                        (context, _) => const Scaffold(body: Text('lista')),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder:
+                            (context, s) => Scaffold(
+                              body: Text('detalle ${s.pathParameters['id']}'),
+                            ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
           ),
           GoRoute(
             path: '/notas/prepacientes/:id',
@@ -178,12 +208,6 @@ void main() {
                 ),
               );
             },
-          ),
-          GoRoute(
-            path: '/pacientes/:id',
-            builder:
-                (context, s) =>
-                    Scaffold(body: Text('detalle ${s.pathParameters['id']}')),
           ),
         ],
       );

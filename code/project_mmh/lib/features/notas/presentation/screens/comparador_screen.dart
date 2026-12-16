@@ -90,7 +90,7 @@ class _ComparadorScreenState extends ConsumerState<ComparadorScreen> {
         for (final r in comparison.rows) {
           final d = r.item.id == null ? null : decisions[r.item.id];
           if (d?.estado == PlanEstado.asignado) {
-            planTotal += r.subtotal[d!.idCotizacion] ?? 0;
+            planTotal += r.subtotalFor(d!.idCotizacion!, d.idOferta) ?? 0;
           }
         }
         final names = {
@@ -127,12 +127,13 @@ class _ComparadorScreenState extends ConsumerState<ComparadorScreen> {
                     comparison: comparison,
                     decisions: decisions,
                     onAssign:
-                        (item, cot) => _decide(
+                        (item, cot, {idOferta}) => _decide(
                           plan,
                           PlanEntry(
                             idItem: item.id!,
                             idCotizacion: cot.idNota,
                             proveedor: cot.proveedor,
+                            idOferta: idOferta,
                             estado: PlanEstado.asignado,
                           ),
                         ),

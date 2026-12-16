@@ -17,6 +17,7 @@ class PlanEntry {
     required this.idItem,
     this.idCotizacion,
     this.proveedor,
+    this.idOferta,
     required this.estado,
   });
 
@@ -26,12 +27,16 @@ class PlanEntry {
   /// Nombre del proveedor al decidir: sirve para avisar si la cotización se
   /// borra después.
   final String? proveedor;
+
+  /// Oferta elegida del proveedor; nulo = la más barata.
+  final String? idOferta;
   final PlanEstado estado;
 
   Map<String, Object?> toJson() => {
     'id_item': idItem,
     if (idCotizacion != null) 'id_cotizacion': idCotizacion,
     if (proveedor != null) 'proveedor': proveedor,
+    if (idOferta != null) 'id_oferta': idOferta,
     'estado': estado.name,
   };
 
@@ -39,6 +44,7 @@ class PlanEntry {
     idItem: json['id_item'] as String,
     idCotizacion: json['id_cotizacion'] as int?,
     proveedor: json['proveedor'] as String?,
+    idOferta: json['id_oferta'] as String?,
     estado: PlanEstado.values.firstWhere(
       (e) => e.name == json['estado'],
       orElse: () => PlanEstado.pospuesto,

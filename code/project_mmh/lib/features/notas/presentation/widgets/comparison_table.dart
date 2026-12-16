@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:project_mmh/core/presentation/widgets/app_selection_sheet.dart';
+import 'package:project_mmh/core/theme/app_opacity.dart';
 import 'package:project_mmh/core/theme/app_radii.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
 import 'package:project_mmh/core/theme/app_typography.dart';
@@ -32,7 +34,9 @@ class ComparisonTable extends StatelessWidget {
   final Map<String, PlanEntry> decisions;
 
   /// Asigna el ítem al proveedor de esa columna.
-  final void Function(NotaItem item, Nota cotizacion)? onAssign;
+  /// `idOferta` nulo = la oferta más barata del proveedor.
+  final void Function(NotaItem item, Nota cotizacion, {String? idOferta})?
+  onAssign;
   final ValueChanged<NotaItem>? onPostpone;
 
   /// Quita la decisión del ítem.
@@ -87,7 +91,7 @@ class ComparisonTable extends StatelessWidget {
       for (final r in comparison.rows)
         TableRow(
           children: [
-            cell(_itemCell(context, r.item, dim)),
+            cell(_itemCell(context, r, dim)),
             for (final c in cols)
               _priceCell(
                 context,
@@ -140,8 +144,8 @@ class ComparisonTable extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Table(
-        defaultColumnWidth: const FixedColumnWidth(120),
-        columnWidths: const {0: FixedColumnWidth(150)},
+        defaultColumnWidth: const FixedColumnWidth(136),
+        columnWidths: const {0: FixedColumnWidth(176)},
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [header, ...body, total],
       ),
@@ -151,10 +155,17 @@ class ComparisonTable extends StatelessWidget {
   PlanEntry? _decision(NotaItem item) =>
       item.id == null ? null : decisions[item.id];
 
-  Widget _itemCell(BuildContext context, NotaItem item, TextStyle dim) {
+  /// Selector «Comprar / Después» del renglón. Sin elegir = sin decidir.
+  Widget _itemCell(BuildContext context, ComparisonRow row, TextStyle dim) {
+    final item = row.item;
     final scheme = Theme.of(context).colorScheme;
-    final postponed = _decision(item)?.estado == PlanEstado.pospuesto;
-    final canDecide = item.id != null;
+    final entry = _decision(item);
+    final canDecide =
+        item.id != null && (onPostpone != null || onClear != null);
+    final cheapestId = row.cheapest.isEmpty ? null : row.cheapest.first;
+    final cheapestCol = comparison.columns.where(
+      (c) => c.cotizacion.idNota == cheapestId,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -162,13 +173,38 @@ class ComparisonTable extends StatelessWidget {
           '${item.nombre} ×${_qty(item.cantidad)}',
           style: AppText.body.copyWith(color: scheme.onSurface),
         ),
-        if (canDecide && (onPostpone != null || onClear != null))
-          InkWell(
-            onTap:
-                () => postponed ? onClear?.call(item) : onPostpone?.call(item),
-            child: Text(
-              postponed ? 'Pospuesto (quitar)' : 'No comprar ahora',
-              style: dim.copyWith(color: scheme.primary),
+        if (canDecide)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<bool>(
+                key: Key('decision-${item.id}'),
+                emptySelectionAllowed: true,
+                showSelectedIcon: false,
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Comprar')),
+                  ButtonSegment(value: true, label: Text('Después')),
+                ],
+                selected: {
+                  if (entry?.estado == PlanEstado.asignado) false,
+                  if (entry?.estado == PlanEstado.pospuesto) true,
+                },
+                onSelectionChanged: (v) {
+                  if (v.isEmpty) {
+                    onClear?.call(item);
+                  } else if (v.first) {
+                    onPostpone?.call(item);
+                  } else if (cheapestCol.isNotEmpty) {
+                    onAssign?.call(item, cheapestCol.first.cotizacion);
+                  }
+                },
+              ),
             ),
           ),
       ],
@@ -183,14 +219,22 @@ class ComparisonTable extends StatelessWidget {
     required bool chosen,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final value = row.subtotal[col.cotizacion.idNota!];
+    final idCot = col.cotizacion.idNota!;
+    final decision = _decision(row.item);
+    final value =
+        chosen
+            ? row.subtotalFor(idCot, decision?.idOferta)
+            : row.subtotal[idCot];
+    final multi = (row.offers[idCot]?.length ?? 0) > 1;
+    final postponed = decision?.estado == PlanEstado.pospuesto;
     final content = _price(
       context,
       value,
-      row.cheapest.contains(col.cotizacion.idNota),
+      row.cheapest.contains(idCot),
       chosen: chosen,
+      dropdown: multi,
     );
-    final tappable = value != null && row.item.id != null && onAssign != null;
+    final canDecide = value != null && row.item.id != null && onAssign != null;
     final child =
         chosen
             ? DecoratedBox(
@@ -208,18 +252,71 @@ class ComparisonTable extends StatelessWidget {
             )
             : content;
     return cell(
-      tappable
-          ? InkWell(
-            onTap:
-                () =>
-                    chosen
-                        ? onClear?.call(row.item)
-                        : onAssign!(row.item, col.cotizacion),
-            child: child,
-          )
-          : child,
+      Opacity(
+        opacity: postponed ? AppOpacity.muted : 1,
+        child:
+            canDecide
+                ? InkWell(
+                  onTap:
+                      multi
+                          ? () =>
+                              _pickOffer(context, row, col, decision, chosen)
+                          : () =>
+                              chosen
+                                  ? onClear?.call(row.item)
+                                  : onAssign!(row.item, col.cotizacion),
+                  child: child,
+                )
+                : child,
+      ),
       align: Alignment.centerRight,
     );
+  }
+
+  /// Hoja para elegir la oferta de un proveedor con más de una.
+  Future<void> _pickOffer(
+    BuildContext context,
+    ComparisonRow row,
+    ComparisonColumn col,
+    PlanEntry? decision,
+    bool chosen,
+  ) async {
+    final offers = row.offers[col.cotizacion.idNota!]!;
+    final choices = [
+      const _OfferChoice(_cheapestId, 'La más barata'),
+      for (var i = 0; i < offers.length; i++)
+        _OfferChoice(
+          offers[i].id,
+          offers[i].etiqueta ?? 'Precio principal',
+          '${formatMoney(offers[i].subtotal)}${i == 0 ? ' · más barata' : ''}',
+        ),
+      if (chosen) const _OfferChoice(_clearId, 'Quitar del plan'),
+    ];
+    final selected =
+        !chosen
+            ? null
+            : choices.firstWhere(
+              (c) => c.id == decision?.idOferta,
+              orElse: () => choices.first,
+            );
+    final pick = await showAppSelectionSheet<_OfferChoice>(
+      context,
+      title: col.cotizacion.proveedor ?? '(Sin proveedor)',
+      options: choices,
+      labelOf: (c) => c.label,
+      sublabelOf: (c) => c.sublabel,
+      selected: selected,
+    );
+    if (pick == null) return;
+    if (pick.id == _clearId) {
+      onClear?.call(row.item);
+    } else {
+      onAssign!(
+        row.item,
+        col.cotizacion,
+        idOferta: pick.id == _cheapestId ? null : pick.id,
+      );
+    }
   }
 
   Widget _price(
@@ -227,6 +324,7 @@ class ComparisonTable extends StatelessWidget {
     double? value,
     bool cheapest, {
     bool chosen = false,
+    bool dropdown = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
     if (value == null) {
@@ -235,14 +333,44 @@ class ComparisonTable extends StatelessWidget {
         style: AppText.body.copyWith(color: scheme.onSurfaceVariant),
       );
     }
-    return Text(
+    final text = Text(
       cheapest ? '${formatMoney(value)} *' : formatMoney(value),
       style: AppText.body.copyWith(
         fontWeight: cheapest || chosen ? FontWeight.w700 : FontWeight.w400,
         color: chosen ? scheme.onPrimaryContainer : scheme.onSurface,
       ),
     );
+    if (!dropdown) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: text),
+        Icon(
+          Icons.arrow_drop_down,
+          size: 20,
+          color: chosen ? scheme.onPrimaryContainer : scheme.onSurface,
+        ),
+      ],
+    );
   }
+}
+
+const _cheapestId = '__cheapest';
+const _clearId = '__clear';
+
+/// Opción del menú de ofertas; se compara por id.
+class _OfferChoice {
+  const _OfferChoice(this.id, this.label, [this.sublabel]);
+
+  final String id;
+  final String label;
+  final String? sublabel;
+
+  @override
+  bool operator ==(Object other) => other is _OfferChoice && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 /// Cantidad sin ceros de más (`2`, `1.5`).

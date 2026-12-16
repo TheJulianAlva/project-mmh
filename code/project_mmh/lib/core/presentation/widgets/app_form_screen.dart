@@ -17,10 +17,16 @@ class AppFormScope extends InheritedWidget {
   const AppFormScope({
     super.key,
     required this.markChanged,
+    required this.flush,
     required super.child,
   });
 
   final VoidCallback markChanged;
+
+  /// Guarda ya lo pendiente y espera. Devuelve `true` si no queda nada sin
+  /// guardar (con guardado manual siempre es `true`). Úsalo antes de salir a
+  /// otra pantalla que lea lo que se acaba de escribir.
+  final Future<bool> Function() flush;
 
   static AppFormScope of(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<AppFormScope>();
@@ -183,6 +189,12 @@ class _AppFormScreenState extends ConsumerState<AppFormScreen>
     return null;
   }
 
+  Future<bool> _flushNow() async {
+    if (!widget.autosave) return true;
+    await _autosave.flush();
+    return !_autosave.hasUnsaved;
+  }
+
   void _changed() {
     if (widget.autosave) {
       _autosave.markChanged();
@@ -285,6 +297,7 @@ class _AppFormScreenState extends ConsumerState<AppFormScreen>
             },
             child: AppFormScope(
               markChanged: _changed,
+              flush: _flushNow,
               child: AppScaffold(
                 title: widget.title,
                 actions: [

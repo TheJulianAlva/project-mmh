@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:project_mmh/core/theme/app_theme.dart';
+import 'package:project_mmh/features/core/presentation/providers/preferences_provider.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
 import 'package:project_mmh/features/notas/domain/purchase_plan.dart';
+import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
+import 'package:project_mmh/features/pacientes/presentation/providers/patients_provider.dart';
+import 'package:project_mmh/features/notas/presentation/screens/comparador_screen.dart';
+import 'package:project_mmh/features/notas/presentation/screens/cotizacion_screen.dart';
 import 'package:project_mmh/features/notas/presentation/screens/lista_materiales_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_notas_repository.dart';
+import '../../helpers/fakes.dart';
 
 const _pause = Duration(seconds: 2);
 
@@ -61,7 +71,127 @@ Future<void> _settleSave(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// La lista con las rutas reales de cotización y comparador.
+Future<void> _pumpRouted(
+  WidgetTester tester,
+  FakeNotasRepository repo, {
+  int? listaId,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder:
+            (context, _) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => context.push('/lista'),
+                  child: const Text('abrir'),
+                ),
+              ),
+            ),
+      ),
+      GoRoute(
+        path: '/lista',
+        builder: (context, _) => ListaMaterialesScreen(listaId: listaId),
+      ),
+      GoRoute(
+        path: '/notas/materiales/:id/cotizacion-nueva',
+        builder:
+            (context, state) => CotizacionScreen(
+              listaId: int.parse(state.pathParameters['id']!),
+            ),
+      ),
+      GoRoute(
+        path: '/notas/materiales/:id/comparar',
+        builder:
+            (context, state) => ComparadorScreen(
+              listaId: int.parse(state.pathParameters['id']!),
+            ),
+      ),
+    ],
+  );
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        notasRepositoryProvider.overrideWithValue(repo),
+        imageServiceProvider.overrideWithValue(FakeImageService()),
+      ],
+      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+    ),
+  );
+  await tester.tap(find.text('abrir'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  group('guardar la lista antes de cotizar o comparar', () {
+    setUpAll(() => initializeDateFormatting('es_ES'));
+
+    testWidgets('un ítem escrito justo antes de Agregar cotización llega a '
+        'la cotización', (tester) async {
+      final repo = FakeNotasRepository();
+      await _pumpRouted(tester, repo);
+      await _name(tester, 'Resinas');
+      await _settleSave(tester);
+
+      await _addItem(tester, 'Resina A2', '2');
+      await tester.ensureVisible(find.text('Agregar cotización'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar cotización'));
+      await tester.pumpAndSettle();
+
+      expect(repo.stored.single.items.single.nombre, 'Resina A2');
+      expect(find.byType(CotizacionScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(CotizacionScreen),
+          matching: find.text('Resina A2'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('si el guardado está bloqueado no navega', (tester) async {
+      final repo = FakeNotasRepository();
+      await _pumpRouted(tester, repo);
+      await _name(tester, 'Resinas');
+      await _settleSave(tester);
+
+      await _name(tester, '');
+      await tester.ensureVisible(find.text('Agregar cotización'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar cotización'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CotizacionScreen), findsNothing);
+    });
+
+    testWidgets('Comparar cotizaciones espera el guardado', (tester) async {
+      final repo = FakeNotasRepository([
+        _lista(),
+        _cotizacion(1, 'A'),
+        _cotizacion(1, 'B'),
+      ]);
+      await _pumpRouted(tester, repo, listaId: 1);
+
+      await _addItem(tester, 'Resina A2', '2');
+      await tester.ensureVisible(find.text('Comparar cotizaciones'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Comparar cotizaciones'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ComparadorScreen), findsOneWidget);
+      expect(
+        repo.stored.firstWhere((n) => n.idNota == 1).items.map((i) => i.nombre),
+        contains('Resina A2'),
+      );
+    });
+  });
+
   testWidgets('escribir el nombre y borrarlo no crea nada', (tester) async {
     final repo = FakeNotasRepository();
     await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);

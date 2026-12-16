@@ -239,6 +239,242 @@ void main() {
     });
   });
 
+  group('notas', () {
+    // Campos: proveedor, 2 precios, notas.
+    const notas = 3;
+
+    testWidgets('las notas se guardan en contenido', (tester) async {
+      final repo = FakeNotasRepository([_lista()]);
+      await pumpNotasScreen(tester, const CotizacionScreen(listaId: 1), repo);
+      await _enter(tester, _proveedor, 'Dental Norte');
+      await tester.ensureVisible(find.byType(TextField).at(notas));
+      await tester.pumpAndSettle();
+      await _enter(tester, notas, '  Efectivo -5%  ');
+      await _settleSave(tester);
+
+      expect(repo.stored.last.contenido, 'Efectivo -5%');
+    });
+
+    testWidgets('al reabrir las notas aparecen', (tester) async {
+      final repo = FakeNotasRepository([
+        _lista(),
+        _cotizacion().copyWith(contenido: 'Envío gratis'),
+      ]);
+      await pumpNotasScreen(
+        tester,
+        const CotizacionScreen(cotizacionId: 2),
+        repo,
+      );
+      expect(find.text('Envío gratis'), findsOneWidget);
+    });
+
+    testWidgets('notas solo con espacios se guardan como nulo', (tester) async {
+      final repo = FakeNotasRepository([
+        _lista(),
+        _cotizacion().copyWith(contenido: 'Algo'),
+      ]);
+      await pumpNotasScreen(
+        tester,
+        const CotizacionScreen(cotizacionId: 2),
+        repo,
+      );
+      await tester.ensureVisible(find.byType(TextField).at(notas));
+      await tester.pumpAndSettle();
+      await _enter(tester, notas, '   ');
+      await _settleSave(tester);
+
+      expect(repo.stored.firstWhere((n) => n.idNota == 2).contenido, isNull);
+    });
+  });
+
+  group('ítems de la lista', () {
+    Future<FakeNotasRepository> openSinGutapercha(WidgetTester tester) async {
+      final repo = FakeNotasRepository([
+        _lista(),
+        _cotizacion().copyWith(
+          items: const [
+            NotaItem(nombre: 'Limas', cantidad: 3, precioUnitario: 10),
+          ],
+        ),
+      ]);
+      await pumpNotasScreen(
+        tester,
+        const CotizacionScreen(cotizacionId: 2),
+        repo,
+      );
+      return repo;
+    }
+
+    testWidgets('Agregar ítem ofrece los de la lista que faltan', (
+      tester,
+    ) async {
+      await openSinGutapercha(tester);
+      await tester.ensureVisible(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gutapercha'), findsOneWidget);
+      expect(find.text('Limas'), findsOneWidget); // el que ya está, no la hoja
+      expect(find.text('Escribir otro ítem'), findsOneWidget);
+    });
+
+    testWidgets('elegir uno lo agrega sin precio y se guarda', (tester) async {
+      final repo = await openSinGutapercha(tester);
+      await tester.ensureVisible(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gutapercha'));
+      await tester.pumpAndSettle();
+      await _settleSave(tester);
+
+      final items = repo.stored.firstWhere((n) => n.idNota == 2).items;
+      expect(items.map((i) => i.nombre), ['Limas', 'Gutapercha']);
+      expect(items.last.cantidad, 2);
+      expect(items.last.precioUnitario, isNull);
+    });
+
+    testWidgets('Escribir otro ítem abre el formulario de siempre', (
+      tester,
+    ) async {
+      await openSinGutapercha(tester);
+      await tester.ensureVisible(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Escribir otro ítem'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nuevo ítem'), findsOneWidget);
+    });
+
+    testWidgets('si no falta ninguno abre el formulario directo', (
+      tester,
+    ) async {
+      final repo = FakeNotasRepository([_lista(), _cotizacion()]);
+      await pumpNotasScreen(
+        tester,
+        const CotizacionScreen(cotizacionId: 2),
+        repo,
+      );
+      await tester.ensureVisible(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar ítem'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nuevo ítem'), findsOneWidget);
+      expect(find.text('Escribir otro ítem'), findsNothing);
+    });
+  });
+
+  group('varios precios', () {
+    Future<FakeNotasRepository> open(WidgetTester tester) async {
+      final repo = FakeNotasRepository([_lista()]);
+      await pumpNotasScreen(tester, const CotizacionScreen(listaId: 1), repo);
+      await _enter(tester, _proveedor, 'Dental Norte');
+      return repo;
+    }
+
+    testWidgets('con un solo precio no hay etiquetas ni alternativas', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.byKey(const Key('oferta-etiqueta-0-0')), findsNothing);
+      expect(find.text('Otro precio'), findsNWidgets(2));
+    });
+
+    testWidgets('Otro precio agrega una oferta y la guarda en alternativas', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      await _enter(tester, _precio1, '10');
+      await tester.ensureVisible(find.byKey(const Key('otro-precio-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('otro-precio-0')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('oferta-etiqueta-0-1')),
+        'Genérica',
+      );
+      await tester.enterText(find.byKey(const Key('oferta-precio-0-1')), '8');
+      await tester.pump();
+      await _settleSave(tester);
+
+      final limas = repo.stored.last.items.first;
+      expect(limas.precioUnitario, 10);
+      expect(limas.alternativas.single.etiqueta, 'Genérica');
+      expect(limas.alternativas.single.precio, 8);
+      expect(limas.alternativas.single.porTotal, isFalse);
+    });
+
+    testWidgets('capturar por total guarda el total y muestra el equivalente', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      await tester.ensureVisible(find.byKey(const Key('oferta-modo-0-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('oferta-modo-0-0')),
+          matching: find.text('total'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('oferta-precio-0-0')), '360');
+      await tester.pump();
+      expect(find.text('= \$120.00 c/u'), findsOneWidget);
+      await _settleSave(tester);
+
+      final limas = repo.stored.last.items.first;
+      expect(limas.precioTotal, 360);
+      expect(limas.unitPrice, 120);
+    });
+
+    testWidgets('quitar una oferta extra la elimina', (tester) async {
+      final repo = await open(tester);
+      await _enter(tester, _precio1, '10');
+      await tester.ensureVisible(find.byKey(const Key('otro-precio-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('otro-precio-0')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('oferta-precio-0-1')), '8');
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('oferta-quitar-0-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('oferta-quitar-0-1')));
+      await tester.pumpAndSettle();
+      await _settleSave(tester);
+
+      expect(repo.stored.last.items.first.alternativas, isEmpty);
+    });
+
+    testWidgets('máximo 4 precios por ítem', (tester) async {
+      await open(tester);
+      for (var k = 0; k < 3; k++) {
+        await tester.ensureVisible(find.byKey(const Key('otro-precio-0')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('otro-precio-0')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byKey(const Key('oferta-precio-0-3')), findsOneWidget);
+      expect(find.byKey(const Key('otro-precio-0')), findsNothing);
+      expect(find.text('Máximo 4 precios por ítem'), findsOneWidget);
+    });
+
+    testWidgets('cada precio va en su recuadro con título', (tester) async {
+      await open(tester);
+      expect(find.text('Precio 1'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('otro-precio-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('otro-precio-0')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Precio 1'), findsOneWidget);
+      expect(find.text('Precio 2'), findsOneWidget);
+    });
+  });
+
   testWidgets('muestra la ayuda la primera vez', (tester) async {
     await pumpNotasScreen(
       tester,

@@ -182,6 +182,110 @@ void main() {
     expect(find.text('FUERA DE LA LISTA'), findsNothing);
   });
 
+  group('varias ofertas', () {
+    // Dental ofrece la resina (×2) con dos ofertas: 3M 180 y Genérica 150.
+    final dentalMulti = _cot(10, 'Dental SA', '2026-12-02T09:00:00', [
+      _resina.copyWith(
+        precioUnitario: 180,
+        etiquetaPrecio: '3M',
+        alternativas: const [
+          OfertaPrecio(id: 'gen', etiqueta: 'Genérica', precio: 150),
+        ],
+      ),
+    ]);
+    final matermex = _cot(11, 'MaterMex', '2026-12-03T09:00:00', [
+      _p(_resina, 165),
+    ]);
+
+    PurchasePlan saved(FakeNotasRepository repo) =>
+        repo.stored.firstWhere((n) => n.idNota == 1).plan;
+
+    Future<FakeNotasRepository> openMulti(
+      WidgetTester t, {
+      PurchasePlan plan = const PurchasePlan(),
+    }) async {
+      final repo = FakeNotasRepository([
+        _lista.copyWith(plan: plan),
+        dentalMulti,
+        matermex,
+      ]);
+      await pumpNotasScreen(t, const ComparadorScreen(listaId: 1), repo);
+      return repo;
+    }
+
+    testWidgets('un proveedor con dos ofertas muestra ▾ y la hoja las lista', (
+      t,
+    ) async {
+      await openMulti(t);
+
+      // Dental: la más barata (300) gana la columna; MaterMex (330) no.
+      expect(find.text('\$300.00 *'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_drop_down), findsOneWidget);
+
+      await t.tap(find.text('\$300.00 *'));
+      await t.pumpAndSettle();
+
+      expect(find.text('La más barata'), findsOneWidget);
+      expect(find.text('Genérica'), findsOneWidget);
+      expect(find.text('3M'), findsOneWidget);
+    });
+
+    testWidgets('elegir la oferta cara guarda idOferta y el plan la suma', (
+      t,
+    ) async {
+      final repo = await openMulti(t);
+      await t.tap(find.text('\$300.00 *'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('3M'));
+      await t.pumpAndSettle();
+
+      final e = saved(repo).entryFor('r')!;
+      expect(e.idCotizacion, 10);
+      expect(e.idOferta, kOfertaPrincipal);
+      expect(find.text('Total del plan \$360.00'), findsOneWidget);
+    });
+
+    testWidgets('La más barata asigna sin idOferta', (t) async {
+      final repo = await openMulti(t);
+      await t.tap(find.text('\$300.00 *'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('La más barata'));
+      await t.pumpAndSettle();
+
+      final e = saved(repo).entryFor('r')!;
+      expect(e.idCotizacion, 10);
+      expect(e.idOferta, isNull);
+      expect(find.text('Total del plan \$300.00'), findsOneWidget);
+    });
+
+    testWidgets('una oferta elegida que ya no existe cuenta como la más '
+        'barata', (t) async {
+      await openMulti(
+        t,
+        plan: const PurchasePlan(
+          decididoEn: '2026-12-05T10:00:00',
+          entries: [
+            PlanEntry(
+              idItem: 'r',
+              idCotizacion: 10,
+              idOferta: 'borrada',
+              proveedor: 'Dental SA',
+              estado: PlanEstado.asignado,
+            ),
+          ],
+        ),
+      );
+      expect(find.text('Total del plan \$300.00'), findsOneWidget);
+    });
+
+    testWidgets('una celda con una sola oferta se asigna al tocar', (t) async {
+      final repo = await openMulti(t);
+      await t.tap(find.text('\$330.00').first);
+      await t.pumpAndSettle();
+      expect(saved(repo).entryFor('r')!.idCotizacion, 11);
+    });
+  });
+
   group('plan de compra', () {
     Future<FakeNotasRepository> openWith(
       WidgetTester t, {
@@ -213,20 +317,58 @@ void main() {
       expect(find.text('Total del plan \$330.00'), findsOneWidget);
     });
 
-    testWidgets('No comprar ahora marca pospuesto y no suma al total', (
-      t,
-    ) async {
+    testWidgets('Después marca pospuesto y no suma al total', (t) async {
       final repo = await openWith(t, cots: cots);
       await t.tap(find.text('\$330.00 *'));
       await t.pumpAndSettle();
 
-      await t.tap(find.text('No comprar ahora').first);
+      await t.tap(find.text('Después').first);
       await t.pumpAndSettle();
 
       expect(saved(repo).entryFor('r')!.estado, PlanEstado.pospuesto);
       expect(saved(repo).entryFor('r')!.idCotizacion, isNull);
       expect(find.text('Total del plan \$0.00'), findsOneWidget);
       expect(find.text('1 pospuesto'), findsOneWidget);
+    });
+
+    testWidgets('Comprar sin decisión asigna al proveedor más barato', (
+      t,
+    ) async {
+      final repo = await openWith(t, cots: cots);
+
+      await t.tap(find.text('Comprar').first);
+      await t.pumpAndSettle();
+
+      final e = saved(repo).entryFor('r')!;
+      expect(e.estado, PlanEstado.asignado);
+      expect(e.idCotizacion, 11); // MaterMex, 330
+      expect(e.idOferta, isNull);
+    });
+
+    testWidgets('tocar de nuevo Después quita la decisión', (t) async {
+      final repo = await openWith(t, cots: cots);
+      await t.tap(find.text('Después').first);
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Después').first);
+      await t.pumpAndSettle();
+
+      expect(saved(repo).entryFor('r'), isNull);
+    });
+
+    testWidgets('el renglón pospuesto atenúa sus precios', (t) async {
+      await openWith(t, cots: cots);
+      Opacity opacityOf(String text) => t.widget<Opacity>(
+        find
+            .ancestor(of: find.text(text), matching: find.byType(Opacity))
+            .first,
+      );
+      expect(opacityOf('\$330.00 *').opacity, 1);
+
+      await t.tap(find.text('Después').first);
+      await t.pumpAndSettle();
+
+      expect(opacityOf('\$330.00 *').opacity, lessThan(1));
     });
 
     testWidgets('cambiar la asignación reemplaza la anterior y conserva la '

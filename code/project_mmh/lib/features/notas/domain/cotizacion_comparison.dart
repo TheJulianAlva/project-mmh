@@ -3,12 +3,40 @@ import 'package:project_mmh/features/notas/domain/nota_item.dart';
 
 /// Un renglón de la tabla: un ítem de la lista y lo que cuesta con cada
 /// proveedor.
+/// Una oferta de un proveedor para un ítem: `cantidad de la lista × unitario`.
+class OfertaCotizada {
+  const OfertaCotizada({
+    required this.id,
+    this.etiqueta,
+    required this.subtotal,
+  });
+
+  final String id;
+  final String? etiqueta;
+  final double subtotal;
+}
+
 class ComparisonRow {
   const ComparisonRow({
     required this.item,
     required this.subtotal,
     required this.cheapest,
+    this.offers = const {},
   });
+
+  /// Ofertas por id de cotización, de menor a mayor subtotal.
+  final Map<int, List<OfertaCotizada>> offers;
+
+  /// Subtotal de la oferta `idOferta` del proveedor; si no existe (o es nula),
+  /// el de su oferta más barata. Nulo si el proveedor no ofrece el ítem.
+  double? subtotalFor(int idCotizacion, String? idOferta) {
+    final list = offers[idCotizacion];
+    if (list == null || list.isEmpty) return null;
+    for (final o in list) {
+      if (o.id == idOferta) return o.subtotal;
+    }
+    return list.first.subtotal;
+  }
 
   final NotaItem item;
 
@@ -124,9 +152,18 @@ class CotizacionComparison {
     for (var i = 0; i < lista.items.length; i++) {
       final item = lista.items[i];
       final subtotal = <int, double?>{};
+      final offers = <int, List<OfertaCotizada>>{};
       for (final id in ids) {
-        final price = matched[id]![i]?.precioUnitario;
-        subtotal[id] = price == null ? null : item.cantidad * price;
+        final list = [
+          for (final o in matched[id]![i]?.ofertas ?? const <OfertaItem>[])
+            OfertaCotizada(
+              id: o.id,
+              etiqueta: o.etiqueta,
+              subtotal: item.cantidad * o.unitario,
+            ),
+        ]..sort((a, b) => a.subtotal.compareTo(b.subtotal));
+        if (list.isNotEmpty) offers[id] = list;
+        subtotal[id] = list.isEmpty ? null : list.first.subtotal;
       }
       final offered = subtotal.values.whereType<double>();
       final best =
@@ -135,6 +172,7 @@ class CotizacionComparison {
         ComparisonRow(
           item: item,
           subtotal: subtotal,
+          offers: offers,
           cheapest: {
             if (best != null)
               for (final e in subtotal.entries)
