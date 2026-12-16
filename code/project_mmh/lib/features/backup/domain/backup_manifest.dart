@@ -8,6 +8,7 @@ class BackupLayout {
   static const prefs = 'prefs.json';
   static const database = 'database/odontologia_student.db';
   static const imagesPrefix = 'images/';
+  static const notaImagesPrefix = 'nota_images/';
 
   /// Preferencias que se incluyen en el respaldo: tema, último periodo visto
   /// y ajustes de recordatorios. Las claves de estado del respaldo no.

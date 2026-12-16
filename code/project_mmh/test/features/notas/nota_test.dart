@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project_mmh/features/notas/domain/purchase_plan.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
@@ -63,5 +64,19 @@ void main() {
       ],
     );
     expect(nota.totalCotizacion, 25);
+  });
+
+  test('Nota lee plan_json y sin él el plan está vacío', () {
+    final conPlan = Nota.fromJson({
+      'tipo': 'lista_materiales',
+      'fecha': '2026-12-01T10:00:00',
+      'plan_json':
+          '{"decidido_en":"2026-12-02T10:00:00","entradas":[{"id_item":"r","estado":"pospuesto"}]}',
+    });
+    expect(conPlan.plan.entryFor('r')!.estado, PlanEstado.pospuesto);
+    expect(conPlan.plan.decididoEn, '2026-12-02T10:00:00');
+
+    final sin = Nota.fromJson({'tipo': 'general', 'fecha': '2026-12-01'});
+    expect(sin.plan.isEmpty, isTrue);
   });
 }

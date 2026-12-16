@@ -7,6 +7,7 @@ import 'package:project_mmh/core/presentation/widgets/app_selector_field.dart';
 import 'package:project_mmh/core/presentation/widgets/app_text_field.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
 import 'package:project_mmh/features/pacientes/domain/patient.dart';
+import 'package:project_mmh/features/pacientes/domain/patient_prefill.dart';
 import 'package:project_mmh/features/pacientes/presentation/providers/patients_provider.dart';
 
 const _sexos = ['Masculino', 'Femenino', 'Otro'];
@@ -15,9 +16,12 @@ const _sexos = ['Masculino', 'Femenino', 'Otro'];
 /// [initial] (edición) se precargan y el expediente propio no cuenta como
 /// repetido. Debe estar dentro de un `FormBuilder`.
 class PatientFormFields extends ConsumerWidget {
-  const PatientFormFields({super.key, this.initial});
+  const PatientFormFields({super.key, this.initial, this.prefill});
 
   final Patient? initial;
+
+  /// Datos de partida de un paciente nuevo (p. ej. al convertir un prepaciente).
+  final PatientPrefill? prefill;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,7 +57,7 @@ class PatientFormFields extends ConsumerWidget {
         AppTextField.singleLine(
           name: 'nombre',
           label: 'Nombre(s) *',
-          initialValue: initial?.nombre,
+          initialValue: initial?.nombre ?? prefill?.nombre,
           maxLength: kMaxNombrePaciente,
           validator: required,
         ),
@@ -114,7 +118,7 @@ class PatientFormFields extends ConsumerWidget {
         AppTextField.phone(
           name: 'telefono',
           label: 'Teléfono',
-          initialValue: initial?.telefono,
+          initialValue: initial?.telefono ?? prefill?.telefono,
           maxLength: 10,
           // Opcional: vacío es válido.
           validator: (v) {
@@ -142,7 +146,8 @@ class PatientFormFields extends ConsumerWidget {
         AppTextField.multiline(
           name: 'informacion_adicional',
           label: 'Información Detallada',
-          initialValue: initial?.informacionAdicional,
+          initialValue:
+              initial?.informacionAdicional ?? prefill?.informacionAdicional,
           maxLines: 5,
           minLines: 3,
         ),

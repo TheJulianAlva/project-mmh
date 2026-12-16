@@ -24,10 +24,11 @@ class _NotaGeneralListViewState extends ConsumerState<NotaGeneralListView> {
   @override
   Widget build(BuildContext context) {
     final notas = ref.watch(notasPorTipoProvider(NotaTipo.general));
-    final filtradas = notas.where((n) {
-      return _query.isEmpty ||
-          (n.contenido ?? '').toLowerCase().contains(_query.toLowerCase());
-    }).toList();
+    final filtradas =
+        notas.where((n) {
+          return _query.isEmpty ||
+              (n.contenido ?? '').toLowerCase().contains(_query.toLowerCase());
+        }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,36 +46,42 @@ class _NotaGeneralListViewState extends ConsumerState<NotaGeneralListView> {
           ),
         ),
         Expanded(
-          child: filtradas.isEmpty
-              ? const AppEmptyState(
-                  icon: Icons.note_alt_outlined,
-                  title: 'No hay notas que coincidan.',
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  itemCount: filtradas.length,
-                  itemBuilder: (context, index) {
-                    final nota = filtradas[index];
-                    final extracto = (nota.contenido ?? '').trim();
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: AppEntityCard(
-                        title: extracto.isEmpty ? '(Sin contenido)' : extracto,
-                        onTap: () => context.push('/notas/${nota.idNota}'),
-                        child: Text(
-                          DateFormat('d MMM y, HH:mm', 'es_ES')
-                              .format(DateTime.parse(nota.fecha)),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface
-                                .withValues(alpha: AppOpacity.muted),
+          child:
+              filtradas.isEmpty
+                  ? const AppEmptyState(
+                    icon: Icons.note_alt_outlined,
+                    title: 'No hay notas que coincidan.',
+                  )
+                  : ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    itemCount: filtradas.length,
+                    itemBuilder: (context, index) {
+                      final nota = filtradas[index];
+                      final extracto = (nota.contenido ?? '').trim();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: AppEntityCard(
+                          title:
+                              extracto.isEmpty ? '(Sin contenido)' : extracto,
+                          onTap: () => context.push('/notas/${nota.idNota}'),
+                          child: Text(
+                            DateFormat(
+                              'd MMM y, HH:mm',
+                              'es_ES',
+                            ).format(DateTime.parse(nota.fecha)),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: AppOpacity.muted),
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
         ),
       ],
     );

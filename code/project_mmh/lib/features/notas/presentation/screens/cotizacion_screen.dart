@@ -10,6 +10,7 @@ import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
 import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
+import 'package:project_mmh/features/notas/presentation/widgets/nota_images_section.dart';
 import 'package:project_mmh/features/notas/presentation/widgets/cotizacion_item_checklist.dart';
 
 const _help = AppHelp(
@@ -39,6 +40,7 @@ class CotizacionScreen extends ConsumerStatefulWidget {
 
 class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
+  final _pending = NotaImagesPending();
 
   /// La cotización tal como está guardada (nula mientras no se haya creado).
   Nota? _current;
@@ -48,6 +50,12 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
 
   List<NotaItem> _items = [];
   bool _seeded = false;
+
+  @override
+  void dispose() {
+    _pending.dispose();
+    super.dispose();
+  }
 
   String get _proveedor =>
       (_formKey.currentState?.instantValue['proveedor'] as String?) ?? '';
@@ -66,6 +74,7 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
       );
       final id = await notifier.addNota(nota);
       _current = nota.copyWith(idNota: id);
+      if (mounted) await flushNotaFotos(context, ref, _pending, id);
     } else {
       final updated = current.copyWith(
         proveedor: proveedor,
@@ -93,7 +102,8 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
           () =>
               _current == null &&
               _proveedor.trim().isEmpty &&
-              !_items.any((i) => i.precioUnitario != null),
+              !_items.any((i) => i.precioUnitario != null) &&
+              _pending.files.isEmpty,
       blockedReason: () => _proveedor.isEmpty ? 'falta el proveedor' : null,
       onSave: _save,
       onDelete:
@@ -114,6 +124,7 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
                   validator:
                       (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
                 ),
+                NotaImagesSection(notaId: id, pending: _pending),
                 const AppSectionHeader('Ítems'),
                 CotizacionItemChecklist(
                   initialItems: _items,

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_mmh/features/notas/data/repositories/notas_repository.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
+import 'package:project_mmh/features/notas/domain/nota_imagen.dart';
 import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
+import 'package:project_mmh/features/pacientes/presentation/providers/patients_provider.dart';
 
 import 'app_harness.dart';
+import 'fakes.dart';
 
 /// Repositorio de Notas en memoria, para tests de pantallas sin base de datos.
 /// `failNext` hace fallar (una sola vez) el siguiente `insertNota` o
@@ -19,6 +22,8 @@ class FakeNotasRepository implements NotasRepository {
   }
 
   final List<Nota> stored = [];
+  final List<NotaImagen> imagenes = [];
+  int _nextImagenId = 1;
   int insertCount = 0;
   int updateCount = 0;
   Object? failNext;
@@ -67,6 +72,27 @@ class FakeNotasRepository implements NotasRepository {
     stored.removeWhere((n) => n.idNota == id);
     // Como la base: borrar una lista borra sus cotizaciones (ON DELETE CASCADE).
     stored.removeWhere((n) => n.idNotaRelacionada == id);
+    final vivos = {for (final n in stored) n.idNota};
+    imagenes.removeWhere((i) => !vivos.contains(i.idNota));
+  }
+
+  @override
+  Future<List<NotaImagen>> getImagenes(int idNota) async => [
+    for (final i in imagenes)
+      if (i.idNota == idNota) i,
+  ];
+
+  @override
+  Future<int> insertImagen(NotaImagen imagen) async {
+    _maybeFail();
+    final id = _nextImagenId++;
+    imagenes.add(imagen.copyWith(idImagen: id));
+    return id;
+  }
+
+  @override
+  Future<void> deleteImagen(int idImagen) async {
+    imagenes.removeWhere((i) => i.idImagen == idImagen);
   }
 }
 
@@ -78,6 +104,7 @@ Future<void> pumpNotasScreen(
   Widget screen,
   FakeNotasRepository repo, {
   Map<String, Object> prefs = const {},
+  FakeImageService? images,
 }) async {
   await tester.pumpWidget(
     await appHarness(
@@ -96,7 +123,10 @@ Future<void> pumpNotasScreen(
             ),
       ),
       prefs: prefs,
-      overrides: [notasRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        notasRepositoryProvider.overrideWithValue(repo),
+        imageServiceProvider.overrideWithValue(images ?? FakeImageService()),
+      ],
     ),
   );
   await tester.tap(find.text('abrir'));

@@ -76,6 +76,15 @@ class TestBackupEnv {
     return file..writeAsBytesSync(bytes);
   }
 
+  /// Escribe una foto de nota en `nota_images/<idNota>/<name>`.
+  File addNotaImage(int idNota, String name, List<int> bytes) {
+    final file = File(
+      p.join(documentsDir.path, 'nota_images', '$idNota', name),
+    );
+    file.parent.createSync(recursive: true);
+    return file..writeAsBytesSync(bytes);
+  }
+
   Future<List<String>> patientIds() async {
     final database = await helper.database;
     final rows = await database.query('pacientes', orderBy: 'id_expediente');

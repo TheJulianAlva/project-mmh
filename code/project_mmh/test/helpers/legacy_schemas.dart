@@ -174,6 +174,36 @@ const schemaV3 = <String>[
   'CREATE INDEX idx_sesiones_tratamiento ON sesiones (id_tratamiento)',
 ];
 
+/// v4: v3 más la tabla `notas`.
+const schemaV4 = <String>[
+  ...schemaV3,
+  '''
+  CREATE TABLE notas (
+    id_nota INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo TEXT NOT NULL CHECK(tipo IN ('general', 'prepaciente', 'lista_materiales', 'cotizacion')),
+    contenido TEXT,
+    fecha TEXT NOT NULL,
+    id_paciente TEXT,
+    id_clinica INTEGER,
+    id_nota_relacionada INTEGER,
+    items_json TEXT,
+    proveedor TEXT,
+    origen TEXT NOT NULL DEFAULT 'manual' CHECK(origen IN ('manual', 'imagen', 'pdf')),
+    nombre_contacto TEXT,
+    telefono TEXT,
+    tratamiento_probable TEXT,
+    convertido INTEGER NOT NULL DEFAULT 0 CHECK(convertido IN (0, 1)),
+    id_paciente_convertido TEXT,
+    FOREIGN KEY (id_paciente) REFERENCES pacientes (id_expediente) ON DELETE SET NULL,
+    FOREIGN KEY (id_clinica) REFERENCES clinicas (id_clinica) ON DELETE SET NULL,
+    FOREIGN KEY (id_nota_relacionada) REFERENCES notas (id_nota) ON DELETE CASCADE,
+    FOREIGN KEY (id_paciente_convertido) REFERENCES pacientes (id_expediente) ON DELETE SET NULL
+  )''',
+  'CREATE INDEX idx_notas_tipo ON notas (tipo)',
+  'CREATE INDEX idx_notas_relacionada ON notas (id_nota_relacionada)',
+  'CREATE INDEX idx_notas_paciente ON notas (id_paciente)',
+];
+
 /// Crea en [path] una base "de una versión anterior": aplica [schema], la
 /// marca como [version] y le siembra datos de ejemplo. Con
 /// [duplicateOdontograma] agrega un segundo odontograma del mismo paciente

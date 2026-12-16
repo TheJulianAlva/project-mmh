@@ -92,10 +92,33 @@ class RestoreService {
   Future<void> commitRestore(PreparedRestore prepared) async {
     final extracted = p.join(prepared.workDir, 'extracted');
     final newDb = File(p.join(extracted, BackupLayout.database));
-    final newImages = Directory(p.join(extracted, 'images'));
     final includesImages = prepared.manifest.includesImages;
     final dbPath = await _env.dbHelper.path;
-    final imagesDir = _env.imagesDir;
+    // Fotos de pacientes y de notas: se reemplazan juntas con la base.
+    final roots = [
+      _ImageRoot(
+        live: _env.imagesDir,
+        incoming: Directory(p.join(extracted, 'images')),
+        safety: Directory(
+          p.join(
+            _env.documentsDir.path,
+            _safetyFolder,
+            BackupEnvironment.imagesFolder,
+          ),
+        ),
+      ),
+      _ImageRoot(
+        live: _env.notaImagesDir,
+        incoming: Directory(p.join(extracted, 'nota_images')),
+        safety: Directory(
+          p.join(
+            _env.documentsDir.path,
+            _safetyFolder,
+            BackupEnvironment.notaImagesFolder,
+          ),
+        ),
+      ),
+    ];
 
     // Copia de seguridad de lo actual (se conserva solo la más reciente).
     final safety = Directory(p.join(_env.documentsDir.path, _safetyFolder));
@@ -109,22 +132,21 @@ class RestoreService {
     await _env.dbHelper.close();
     final hadDb = File(dbPath).existsSync();
     if (hadDb) await File(dbPath).copy(safetyDb.path);
-    var movedImages = false;
 
     try {
       _deleteSidecars(dbPath);
       await newDb.copy(dbPath);
 
       if (includesImages) {
-        if (imagesDir.existsSync()) {
-          await _moveDirectory(
-            imagesDir,
-            Directory(p.join(safety.path, BackupEnvironment.imagesFolder)),
-          );
-          movedImages = true;
-        }
-        if (newImages.existsSync()) {
-          await _moveDirectory(newImages, imagesDir);
+        for (final root in roots) {
+          if (root.live.existsSync()) {
+            await _moveDirectory(root.live, root.safety);
+            root.movedAway = true;
+          }
+          if (root.incoming.existsSync()) {
+            await _moveDirectory(root.incoming, root.live);
+            root.movedIn = true;
+          }
         }
       }
 
@@ -146,11 +168,7 @@ class RestoreService {
         dbPath: dbPath,
         hadDb: hadDb,
         safetyDb: safetyDb,
-        imagesDir: imagesDir,
-        safetyImages: Directory(
-          p.join(safety.path, BackupEnvironment.imagesFolder),
-        ),
-        movedImages: movedImages,
+        roots: roots,
         prefsBefore: prefsBefore,
         pubBefore: pubBefore,
         configuredBefore: configuredBefore,
@@ -167,9 +185,7 @@ class RestoreService {
     required String dbPath,
     required bool hadDb,
     required File safetyDb,
-    required Directory imagesDir,
-    required Directory safetyImages,
-    required bool movedImages,
+    required List<_ImageRoot> roots,
     required Map<String, Object> prefsBefore,
     required List<int>? pubBefore,
     required DateTime? configuredBefore,
@@ -178,9 +194,14 @@ class RestoreService {
     _deleteSidecars(dbPath);
     if (File(dbPath).existsSync()) File(dbPath).deleteSync();
     if (hadDb) await safetyDb.copy(dbPath);
-    if (movedImages) {
-      if (imagesDir.existsSync()) imagesDir.deleteSync(recursive: true);
-      await _moveDirectory(safetyImages, imagesDir);
+    for (final root in roots) {
+      if (root.movedAway) {
+        if (root.live.existsSync()) root.live.deleteSync(recursive: true);
+        await _moveDirectory(root.safety, root.live);
+      } else if (root.movedIn && root.live.existsSync()) {
+        // No había fotos antes: se quitan las recién colocadas.
+        root.live.deleteSync(recursive: true);
+      }
     }
     await _env.backupPrefs.importPortable(prefsBefore);
     if (pubBefore != null) {
@@ -264,4 +285,24 @@ class RestoreService {
       throw const CorruptBackupException();
     }
   }
+}
+
+/// Una carpeta de fotos durante la restauración: la de ahora, la que llega del
+/// respaldo y dónde se guarda la anterior por si hay que revertir.
+class _ImageRoot {
+  _ImageRoot({
+    required this.live,
+    required this.incoming,
+    required this.safety,
+  });
+
+  final Directory live;
+  final Directory incoming;
+  final Directory safety;
+
+  /// La carpeta de ahora se movió a [safety].
+  bool movedAway = false;
+
+  /// La carpeta del respaldo se colocó como la de ahora.
+  bool movedIn = false;
 }

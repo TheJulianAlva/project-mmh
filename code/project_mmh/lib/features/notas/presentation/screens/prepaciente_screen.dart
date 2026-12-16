@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:project_mmh/core/presentation/widgets/app_async_detail.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
@@ -9,9 +10,12 @@ import 'package:project_mmh/core/presentation/widgets/app_help.dart';
 import 'package:project_mmh/core/presentation/widgets/app_text_field.dart';
 import 'package:project_mmh/core/services/whatsapp_launcher.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
+import 'package:project_mmh/core/theme/app_typography.dart';
+import 'package:project_mmh/features/notas/application/prepaciente_conversion.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
 import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
+import 'package:project_mmh/features/notas/presentation/widgets/nota_images_section.dart';
 
 const _help = AppHelp(
   id: 'prepaciente',
@@ -35,12 +39,19 @@ class PrepacienteScreen extends ConsumerStatefulWidget {
 
 class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
+  final _pending = NotaImagesPending();
 
   /// El prepaciente tal como está guardado (nulo mientras no se haya creado).
   Nota? _current;
 
   /// Valores con los que se siembran los campos, una sola vez.
   Nota? _seed;
+
+  @override
+  void dispose() {
+    _pending.dispose();
+    super.dispose();
+  }
 
   String _value(String name) =>
       (_formKey.currentState?.instantValue[name] as String?) ?? '';
@@ -64,8 +75,16 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
       );
       final id = await notifier.addNota(nota);
       _current = nota.copyWith(idNota: id);
+      if (mounted) await flushNotaFotos(context, ref, _pending, id);
     } else {
-      final updated = current.copyWith(
+      // Parte de la versión guardada más reciente: la conversión a paciente
+      // marca el prepaciente desde otra pantalla y no debe deshacerse aquí.
+      final base =
+          await ref
+              .read(notasRepositoryProvider)
+              .getNotaById(current.idNota!) ??
+          current;
+      final updated = base.copyWith(
         nombreContacto: v['nombre_contacto'] as String,
         telefono: _orNull(v['telefono']),
         tratamientoProbable: _orNull(v['tratamiento_probable']),
@@ -76,6 +95,65 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
     }
     // Actualiza el título, el botón de borrar y el de WhatsApp.
     if (mounted) setState(() {});
+  }
+
+  /// Abre el formulario de paciente con lo que hay escrito y las fotos.
+  Future<void> _convert(Nota current) async {
+    try {
+      final fotos = await ref.read(
+        notaImagenesProvider(current.idNota!).future,
+      );
+      final snapshot = current.copyWith(
+        nombreContacto: _value('nombre_contacto'),
+        telefono: _orNull(_value('telefono')),
+        tratamientoProbable: _orNull(_value('tratamiento_probable')),
+        contenido: _orNull(_value('contenido')),
+      );
+      if (!mounted) return;
+      await context.push(
+        '/patient-create',
+        extra: prefillFromPrepaciente(snapshot, fotos),
+      );
+    } catch (e) {
+      if (mounted) showAppError(context, e, accion: 'convertir en paciente');
+    }
+  }
+
+  Widget _conversionSection(Nota current) {
+    final scheme = Theme.of(context).colorScheme;
+    final id = current.idNota!;
+    final shown = ref.watch(notaByIdProvider(id)).valueOrNull ?? current;
+    if (!shown.convertido) {
+      return AppButton.secondary(
+        label: 'Convertir en paciente',
+        icon: Icons.person_add_alt_1,
+        onPressed: () => _convert(current),
+      );
+    }
+    final paciente = shown.idPacienteConvertido;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: scheme.primary, size: 20),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              'Convertido',
+              style: AppText.body.copyWith(color: scheme.primary),
+            ),
+          ],
+        ),
+        if (paciente != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          AppButton.secondary(
+            label: 'Ver paciente',
+            icon: Icons.person_outline,
+            onPressed: () => context.push('/pacientes/$paciente'),
+          ),
+        ],
+      ],
+    );
   }
 
   Future<void> _openWhatsApp(String telefono) async {
@@ -91,6 +169,9 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
     final id = current?.idNota;
     final seed = _seed;
     final telefono = current?.telefono;
+    final convertido =
+        id != null &&
+        (ref.watch(notaByIdProvider(id)).valueOrNull ?? current)!.convertido;
     return AppFormScreen(
       title:
           current == null
@@ -105,7 +186,8 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
               _value('nombre_contacto').trim().isEmpty &&
               _value('telefono').trim().isEmpty &&
               _value('tratamiento_probable').trim().isEmpty &&
-              _value('contenido').trim().isEmpty,
+              _value('contenido').trim().isEmpty &&
+              _pending.files.isEmpty,
       blockedReason:
           () => _value('nombre_contacto').isEmpty ? 'falta el nombre' : null,
       onSave: _save,
@@ -118,33 +200,49 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppTextField.singleLine(
-            name: 'nombre_contacto',
-            label: 'Nombre *',
-            initialValue: seed?.nombreContacto,
-            validator: (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
+          // Un prepaciente ya convertido es de solo lectura (salvo borrarlo).
+          AbsorbPointer(
+            key: const ValueKey('prepaciente-campos'),
+            absorbing: convertido,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppTextField.singleLine(
+                  name: 'nombre_contacto',
+                  label: 'Nombre *',
+                  initialValue: seed?.nombreContacto,
+                  validator:
+                      (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AppTextField.phone(
+                  name: 'telefono',
+                  label: 'Teléfono',
+                  initialValue: seed?.telefono,
+                  maxLength: 10,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AppTextField.singleLine(
+                  name: 'tratamiento_probable',
+                  label: 'Tratamiento probable',
+                  initialValue: seed?.tratamientoProbable,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AppTextField.multiline(
+                  name: 'contenido',
+                  label: 'Observaciones',
+                  initialValue: seed?.contenido,
+                  maxLines: 5,
+                  minLines: 3,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          AppTextField.phone(
-            name: 'telefono',
-            label: 'Teléfono',
-            initialValue: seed?.telefono,
-            maxLength: 10,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppTextField.singleLine(
-            name: 'tratamiento_probable',
-            label: 'Tratamiento probable',
-            initialValue: seed?.tratamientoProbable,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppTextField.multiline(
-            name: 'contenido',
-            label: 'Observaciones',
-            initialValue: seed?.contenido,
-            maxLines: 5,
-            minLines: 3,
-          ),
+          NotaImagesSection(notaId: id, pending: _pending),
+          if (current != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _conversionSection(current),
+          ],
           if (telefono != null) ...[
             const SizedBox(height: AppSpacing.lg),
             AppButton.primary(

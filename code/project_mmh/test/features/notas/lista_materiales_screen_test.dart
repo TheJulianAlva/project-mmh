@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
+import 'package:project_mmh/features/notas/domain/purchase_plan.dart';
 import 'package:project_mmh/features/notas/presentation/screens/lista_materiales_screen.dart';
 
 import '../../helpers/fake_notas_repository.dart';
@@ -239,5 +241,118 @@ void main() {
     );
 
     expect(find.text('Listas de materiales'), findsOneWidget);
+  });
+
+  testWidgets('guardar la lista no pisa un plan guardado desde el comparador', (
+    tester,
+  ) async {
+    final repo = FakeNotasRepository([_lista()]);
+    await pumpNotasScreen(
+      tester,
+      const ListaMaterialesScreen(listaId: 1),
+      repo,
+    );
+    // El comparador guarda un plan mientras esta pantalla sigue abierta.
+    repo.stored[0] = repo.stored[0].copyWith(
+      plan: const PurchasePlan(
+        decididoEn: '2026-12-05T10:00:00',
+        entries: [PlanEntry(idItem: 'x', estado: PlanEstado.pospuesto)],
+      ),
+    );
+
+    await _name(tester, 'Otro nombre');
+    await _settleSave(tester);
+
+    expect(repo.stored.single.contenido, 'Otro nombre');
+    expect(repo.stored.single.plan.entryFor('x'), isNotNull);
+  });
+
+  group('traer pospuestos', () {
+    const vieja = Nota(
+      idNota: 7,
+      tipo: NotaTipo.listaMateriales,
+      fecha: '2026-11-20T09:00:00',
+      contenido: 'Compra de noviembre',
+      items: [
+        NotaItem(id: 'a', nombre: 'Adhesivo', cantidad: 1, precioUnitario: 40),
+        NotaItem(id: 'g', nombre: 'Guantes', cantidad: 2),
+      ],
+      plan: PurchasePlan(
+        entries: [PlanEntry(idItem: 'a', estado: PlanEstado.pospuesto)],
+      ),
+    );
+    const boton = 'Traer pospuestos de «Compra de noviembre» (20 nov 2026)';
+
+    setUpAll(() => initializeDateFormatting('es_ES'));
+
+    testWidgets('al crear una lista aparece el botón y al aceptar agrega los '
+        'ítems', (tester) async {
+      final repo = FakeNotasRepository([vieja]);
+      await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);
+
+      await tester.ensureVisible(find.text(boton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(boton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Adhesivo'), findsOneWidget);
+      expect(find.text(boton), findsNothing);
+
+      await _name(tester, 'Compra de diciembre');
+      await _settleSave(tester);
+      final nueva = repo.stored.firstWhere((n) => n.idNota != 7);
+      expect(nueva.items.map((i) => i.nombre), ['Adhesivo']);
+      expect(nueva.items.single.precioUnitario, isNull);
+      expect(nueva.items.single.id, isNot('a'));
+      // La vieja conserva su registro.
+      expect(repo.stored.firstWhere((n) => n.idNota == 7), vieja);
+    });
+
+    testWidgets('sin pospuestos no aparece', (tester) async {
+      final repo = FakeNotasRepository([_lista()]);
+      await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);
+      expect(find.textContaining('Traer pospuestos'), findsNothing);
+    });
+
+    testWidgets('en una lista ya existente no se ofrece', (tester) async {
+      final repo = FakeNotasRepository([vieja, _lista()]);
+      await pumpNotasScreen(
+        tester,
+        const ListaMaterialesScreen(listaId: 1),
+        repo,
+      );
+      expect(find.textContaining('Traer pospuestos'), findsNothing);
+    });
+
+    testWidgets('rechazar no hace nada', (tester) async {
+      final repo = FakeNotasRepository([vieja]);
+      await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);
+
+      await tester.pump(_pause);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(repo.insertCount, 0);
+    });
+
+    testWidgets('con varias listas con pospuestos deja elegir', (tester) async {
+      final otra = vieja.copyWith(
+        idNota: 8,
+        fecha: '2026-10-05T09:00:00',
+        contenido: 'Compra de octubre',
+      );
+      final repo = FakeNotasRepository([vieja, otra]);
+      await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);
+
+      await tester.ensureVisible(find.text('Traer pospuestos de otra lista'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Traer pospuestos de otra lista'));
+      await tester.pumpAndSettle();
+      expect(find.text('Compra de octubre'), findsOneWidget);
+      await tester.tap(find.text('Compra de octubre'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Adhesivo'), findsOneWidget);
+    });
   });
 }

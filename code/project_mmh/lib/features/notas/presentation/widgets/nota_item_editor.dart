@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_empty_state.dart';
@@ -49,7 +50,8 @@ class _NotaItemEditorState extends State<NotaItemEditor> {
                   name: 'nombre',
                   label: 'Nombre *',
                   initialValue: existing?.nombre,
-                  validator: (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
+                  validator:
+                      (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Row(
@@ -59,7 +61,9 @@ class _NotaItemEditorState extends State<NotaItemEditor> {
                         name: 'cantidad',
                         label: 'Cantidad *',
                         initialValue: existing?.cantidad.toString(),
-                        validator: (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
+                        validator:
+                            (v) =>
+                                (v == null || v.isEmpty) ? 'Requerido' : null,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -88,16 +92,20 @@ class _NotaItemEditorState extends State<NotaItemEditor> {
                       final v = formKey.currentState!.value;
                       Navigator.of(ctx).pop(
                         NotaItem(
+                          id: existing?.id ?? const Uuid().v4(),
                           nombre: v['nombre'] as String,
                           cantidad: num.parse(v['cantidad'] as String),
-                          unidad: (v['unidad'] as String?)?.isEmpty ?? true
-                              ? null
-                              : v['unidad'] as String,
-                          precioUnitario: (v['precio_unitario'] as String?)
-                                  ?.isNotEmpty ==
-                              true
-                              ? double.tryParse(v['precio_unitario'] as String)
-                              : null,
+                          unidad:
+                              (v['unidad'] as String?)?.isEmpty ?? true
+                                  ? null
+                                  : v['unidad'] as String,
+                          precioUnitario:
+                              (v['precio_unitario'] as String?)?.isNotEmpty ==
+                                      true
+                                  ? double.tryParse(
+                                    v['precio_unitario'] as String,
+                                  )
+                                  : null,
                         ),
                       );
                     }

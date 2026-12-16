@@ -9,18 +9,26 @@ import 'package:image_picker/image_picker.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/theme/app_theme.dart';
 import 'package:project_mmh/features/core/presentation/providers/preferences_provider.dart';
+import 'package:project_mmh/features/notas/domain/nota.dart';
+import 'package:project_mmh/features/notas/domain/nota_imagen.dart';
+import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
+import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
 import 'package:project_mmh/features/pacientes/domain/patient.dart';
+import 'package:project_mmh/features/pacientes/domain/patient_prefill.dart';
 import 'package:project_mmh/features/pacientes/presentation/providers/patients_provider.dart';
 import 'package:project_mmh/features/pacientes/presentation/screens/patient_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fake_notas_repository.dart';
 import '../../helpers/fake_patient_repository.dart';
 import '../../helpers/fakes.dart';
 
 // Pruebas de la pantalla de paciente. Nacieron como caracterización de las
 // pantallas separadas de crear y editar y siguen valiendo para la unificada.
 // Un solo lugar decide qué pantalla se monta:
-Widget _screen(String? editingId) => PatientScreen(patientId: editingId);
+PatientPrefill? _prefill;
+Widget _screen(String? editingId) =>
+    PatientScreen(patientId: editingId, prefill: _prefill);
 
 Patient _ana({List<String> imagenes = const []}) => Patient(
   idExpediente: 'EXP-001',
@@ -36,6 +44,7 @@ Patient _ana({List<String> imagenes = const []}) => Patient(
 );
 
 late FakePatientRepository repo;
+late FakeNotasRepository notasRepo;
 late FakeImageService images;
 late File pngFile;
 
@@ -87,6 +96,7 @@ Future<void> _pump(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         patientRepositoryProvider.overrideWithValue(repo),
+        notasRepositoryProvider.overrideWithValue(notasRepo),
         imageServiceProvider.overrideWithValue(images),
       ],
       child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
@@ -136,6 +146,8 @@ Future<void> _tapSave(WidgetTester tester) async {
 
 void main() {
   setUp(() {
+    _prefill = null;
+    notasRepo = FakeNotasRepository();
     repo = FakePatientRepository([_ana()]);
     images = FakeImageService();
     pngFile = File('${Directory.systemTemp.path}/klinik_test_pixel.png')
@@ -507,6 +519,130 @@ void main() {
 
       expect(find.textContaining('ya existe'), findsOneWidget);
       expect(repo.updateIdCalls, isEmpty);
+    });
+  });
+
+  group('desde un prepaciente', () {
+    void seed() {
+      notasRepo = FakeNotasRepository([
+          const Nota(
+            idNota: 3,
+            tipo: NotaTipo.prepaciente,
+            fecha: '2026-12-01T09:00:00',
+            nombreContacto: 'María López',
+            telefono: '5512345678',
+          ),
+        ])
+        ..imagenes.add(
+          const NotaImagen(
+            idImagen: 1,
+            idNota: 3,
+            ruta: 'nota_images/3/a.png',
+            fecha: '2026-12-01T10:00:00',
+          ),
+        );
+      _prefill = PatientPrefill(
+        nombre: 'María López',
+        telefono: '5512345678',
+        informacionAdicional: 'Tratamiento probable: Endodoncia',
+        fotos: [XFile(pngFile.path, name: 'a.png')],
+        idPrepaciente: 3,
+      );
+    }
+
+    String valueOf(WidgetTester t, String name) =>
+        t.widget<FormBuilderTextField>(_field(name)).initialValue ?? '';
+
+    testWidgets('abre con los datos y las fotos del prepaciente', (
+      tester,
+    ) async {
+      seed();
+      await _pump(tester);
+
+      expect(valueOf(tester, 'nombre'), 'María López');
+      expect(valueOf(tester, 'telefono'), '5512345678');
+      expect(
+        valueOf(tester, 'informacion_adicional'),
+        'Tratamiento probable: Endodoncia',
+      );
+      expect(valueOf(tester, 'id_expediente'), isEmpty);
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('guardar crea el paciente con las fotos bajo su expediente', (
+      tester,
+    ) async {
+      seed();
+      await _pump(tester);
+
+      await _fillRequired(tester);
+      await _tapSave(tester);
+
+      expect(repo.insertCount, 1);
+      expect(images.saved, [('klinik_test_pixel.png', 'EXP-009')]);
+      expect(repo.stored.last.imagenesPaths, [
+        'patient_images/EXP-009/klinik_test_pixel.png',
+      ]);
+    });
+
+    testWidgets('tras guardar el prepaciente queda convertido y sin fotos', (
+      tester,
+    ) async {
+      seed();
+      await _pump(tester);
+
+      await _fillRequired(tester);
+      await _tapSave(tester);
+
+      final nota = notasRepo.stored.single;
+      expect(nota.convertido, isTrue);
+      expect(nota.idPacienteConvertido, 'EXP-009');
+      expect(notasRepo.imagenes, isEmpty);
+    });
+
+    testWidgets('si guardar falla el prepaciente conserva fotos y no se '
+        'marca', (tester) async {
+      seed();
+      await _pump(tester);
+      repo.failNext = StateError('boom');
+
+      await _fillRequired(tester);
+      await _tapSave(tester);
+
+      expect(notasRepo.stored.single.convertido, isFalse);
+      expect(notasRepo.imagenes, hasLength(1));
+    });
+
+    testWidgets('sembrado una sola vez: no se resiembra al recargar', (
+      tester,
+    ) async {
+      seed();
+      await _pump(tester);
+      await _type(tester, 'nombre', 'Cambiado');
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PatientScreen)),
+      );
+      container.invalidate(patientsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+                .widget<FormBuilderTextField>(_field('nombre'))
+                .controller
+                ?.text ??
+            FormBuilder.of(
+              tester.element(_field('nombre')),
+            )?.instantValue['nombre'],
+        'Cambiado',
+      );
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('sin prefill el formulario nace vacío', (tester) async {
+      await _pump(tester);
+      expect(valueOf(tester, 'nombre'), isEmpty);
+      expect(find.byType(Image), findsNothing);
     });
   });
 }

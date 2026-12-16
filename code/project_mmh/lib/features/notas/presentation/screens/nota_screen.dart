@@ -8,6 +8,7 @@ import 'package:project_mmh/core/presentation/widgets/app_text_field.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
 import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
+import 'package:project_mmh/features/notas/presentation/widgets/nota_images_section.dart';
 
 const _help = AppHelp(
   id: 'nota_general',
@@ -30,12 +31,19 @@ class NotaScreen extends ConsumerStatefulWidget {
 
 class _NotaScreenState extends ConsumerState<NotaScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
+  final _pending = NotaImagesPending();
 
   /// La nota tal como está guardada (nula mientras no se haya creado).
   Nota? _current;
 
   /// Contenido con el que se siembra el campo, una sola vez.
   String? _seed;
+
+  @override
+  void dispose() {
+    _pending.dispose();
+    super.dispose();
+  }
 
   String get _contenido =>
       (_formKey.currentState?.instantValue['contenido'] as String?) ?? '';
@@ -52,6 +60,7 @@ class _NotaScreenState extends ConsumerState<NotaScreen> {
       );
       final id = await notifier.addNota(nota);
       _current = nota.copyWith(idNota: id);
+      if (mounted) await flushNotaFotos(context, ref, _pending, id);
       if (mounted) setState(() {}); // aparece el botón de borrar
     } else {
       final updated = current.copyWith(contenido: contenido);
@@ -67,7 +76,11 @@ class _NotaScreenState extends ConsumerState<NotaScreen> {
       autosave: true,
       formKey: _formKey,
       help: _help,
-      skip: () => _current == null && _contenido.trim().isEmpty,
+      skip:
+          () =>
+              _current == null &&
+              _contenido.trim().isEmpty &&
+              _pending.files.isEmpty,
       onSave: _save,
       onDelete:
           id == null
@@ -75,12 +88,18 @@ class _NotaScreenState extends ConsumerState<NotaScreen> {
               : () => ref.read(notasProvider.notifier).deleteNota(id),
       deleteTitle: 'Eliminar nota',
       deleteMessage: 'Esta acción no se puede deshacer.',
-      child: AppTextField.multiline(
-        name: 'contenido',
-        label: 'Escribe tu nota',
-        initialValue: _seed,
-        maxLines: 12,
-        minLines: 6,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppTextField.multiline(
+            name: 'contenido',
+            label: 'Escribe tu nota',
+            initialValue: _seed,
+            maxLines: 12,
+            minLines: 6,
+          ),
+          NotaImagesSection(notaId: id, pending: _pending),
+        ],
       ),
     );
   }

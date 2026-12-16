@@ -12,13 +12,17 @@ import 'package:project_mmh/core/presentation/widgets/app_section_header.dart';
 import 'package:project_mmh/core/presentation/widgets/app_selection_sheet.dart';
 import 'package:project_mmh/core/presentation/widgets/app_text_field.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
+import 'package:project_mmh/core/theme/app_typography.dart';
 import 'package:project_mmh/features/clinicas_metas/domain/clinica.dart';
 import 'package:project_mmh/features/clinicas_metas/presentation/providers/clinicas_providers.dart';
 import 'package:project_mmh/features/core/presentation/providers/preferences_provider.dart';
+import 'package:intl/intl.dart';
+import 'package:project_mmh/features/notas/application/postponed_items.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
 import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
+import 'package:project_mmh/features/notas/presentation/widgets/nota_images_section.dart';
 import 'package:project_mmh/features/notas/presentation/widgets/nota_item_editor.dart';
 
 const _help = AppHelp(
@@ -44,6 +48,7 @@ class ListaMaterialesScreen extends ConsumerStatefulWidget {
 
 class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
+  final _pending = NotaImagesPending();
 
   /// La lista tal como está guardada (nula mientras no se haya creado).
   Nota? _current;
@@ -53,6 +58,18 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
 
   List<NotaItem> _items = [];
   Clinica? _clinica;
+
+  /// Cambia al traer ítems de otra lista para reconstruir el editor con ellos.
+  int _itemsVersion = 0;
+
+  /// Listas de las que ya se trajeron pospuestos.
+  final Set<int> _broughtFrom = {};
+
+  @override
+  void dispose() {
+    _pending.dispose();
+    super.dispose();
+  }
 
   String get _nombre =>
       (_formKey.currentState?.instantValue['contenido'] as String?) ?? '';
@@ -97,17 +114,91 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
       );
       final id = await notifier.addNota(nota);
       _current = nota.copyWith(idNota: id);
+      if (mounted) await flushNotaFotos(context, ref, _pending, id);
     } else {
+      // El plan lo guarda el comparador: se toma el más reciente para no
+      // pisarlo con el que había al abrir esta pantalla.
+      final fresh = await ref
+          .read(notasRepositoryProvider)
+          .getNotaById(current.idNota!);
       final updated = current.copyWith(
         contenido: contenido,
         idClinica: _clinica?.idClinica ?? current.idClinica,
         items: List.of(_items),
+        plan: fresh?.plan ?? current.plan,
       );
       await notifier.updateNota(updated);
       _current = updated;
     }
     // Actualiza el título, el borrado y la sección de cotizaciones.
     if (mounted) setState(() {});
+  }
+
+  void _bringPostponed(BuildContext scopeContext, Nota source) {
+    final scope = AppFormScope.of(scopeContext);
+    setState(() {
+      _items = [..._items, ...copyPostponed(source)];
+      _itemsVersion++;
+      _broughtFrom.add(source.idNota!);
+    });
+    scope.markChanged();
+  }
+
+  Future<void> _pickPostponed(
+    BuildContext scopeContext,
+    List<PostponedSource> sources,
+  ) async {
+    final picked = await showAppSelectionSheet<PostponedSource>(
+      scopeContext,
+      title: 'Traer pospuestos de',
+      options: sources,
+      labelOf: (s) => s.lista.contenido ?? 'Lista de materiales',
+      sublabelOf: (s) => _fecha(s.lista.fecha),
+    );
+    if (picked == null || !mounted || !scopeContext.mounted) return;
+    _bringPostponed(scopeContext, picked.lista);
+  }
+
+  static String _fecha(String iso) =>
+      DateFormat('d MMM y', 'es_ES').format(DateTime.parse(iso));
+
+  Widget _postponedOffer(BuildContext scopeContext) {
+    final sources = [
+      for (final s in postponedSources(
+        ref.watch(notasProvider).valueOrNull ?? const [],
+      ))
+        if (!_broughtFrom.contains(s.lista.idNota)) s,
+    ];
+    if (sources.isEmpty) return const SizedBox.shrink();
+    final single = sources.length == 1 ? sources.single : null;
+    final scheme = Theme.of(context).colorScheme;
+    // Texto largo (nombre de la lista y fecha): se parte en líneas en vez de
+    // desbordar como lo haría un botón.
+    return InkWell(
+      onTap:
+          () =>
+              single == null
+                  ? _pickPostponed(scopeContext, sources)
+                  : _bringPostponed(scopeContext, single.lista),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Icon(Icons.history, color: scheme.primary, size: 20),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                single == null
+                    ? 'Traer pospuestos de otra lista'
+                    : 'Traer pospuestos de «${single.lista.contenido}» '
+                        '(${_fecha(single.lista.fecha)})',
+                style: AppText.body.copyWith(color: scheme.primary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   String _deleteMessage(int cotizaciones) {
@@ -187,7 +278,8 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
               _current == null &&
               _nombre.trim().isEmpty &&
               _items.isEmpty &&
-              _clinica == null,
+              _clinica == null &&
+              _pending.files.isEmpty,
       blockedReason:
           () => _nombre.isEmpty ? 'falta el nombre de la lista' : null,
       onSave: _save,
@@ -231,8 +323,12 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
                   loading: () => const SizedBox.shrink(),
                   error: (e, s) => const SizedBox.shrink(),
                 ),
+                NotaImagesSection(notaId: id, pending: _pending),
                 const AppSectionHeader('Ítems'),
+                if (widget.listaId == null && id == null)
+                  _postponedOffer(scopeContext),
                 NotaItemEditor(
+                  key: ValueKey(_itemsVersion),
                   initialItems: _items,
                   onChanged: (items) {
                     _items = items;
@@ -276,6 +372,15 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
                             ),
                       ),
                     ),
+                  if (cotizaciones.length >= 2) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton.secondary(
+                      label: 'Comparar cotizaciones',
+                      icon: Icons.compare_arrows,
+                      onPressed:
+                          () => context.push('/notas/materiales/$id/comparar'),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.xl),
                 ],
               ],

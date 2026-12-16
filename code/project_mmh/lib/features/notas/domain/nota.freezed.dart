@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Nota {
 
-@JsonKey(name: 'id_nota') int? get idNota;@JsonKey(name: 'tipo') NotaTipo get tipo;@JsonKey(name: 'contenido') String? get contenido;@JsonKey(name: 'fecha') String get fecha;@JsonKey(name: 'id_paciente') String? get idPaciente;@JsonKey(name: 'id_clinica') int? get idClinica;@JsonKey(name: 'id_nota_relacionada') int? get idNotaRelacionada;@JsonKey(name: 'items_json', fromJson: _parseItems) List<NotaItem> get items;@JsonKey(name: 'proveedor') String? get proveedor;@JsonKey(name: 'origen') NotaOrigen get origen;@JsonKey(name: 'nombre_contacto') String? get nombreContacto;@JsonKey(name: 'telefono') String? get telefono;@JsonKey(name: 'tratamiento_probable') String? get tratamientoProbable;@JsonKey(name: 'convertido', fromJson: _boolFromDb) bool get convertido;@JsonKey(name: 'id_paciente_convertido') String? get idPacienteConvertido;
+@JsonKey(name: 'id_nota') int? get idNota;@JsonKey(name: 'tipo') NotaTipo get tipo;@JsonKey(name: 'contenido') String? get contenido;@JsonKey(name: 'fecha') String get fecha;@JsonKey(name: 'id_paciente') String? get idPaciente;@JsonKey(name: 'id_clinica') int? get idClinica;@JsonKey(name: 'id_nota_relacionada') int? get idNotaRelacionada;@JsonKey(name: 'items_json', fromJson: _parseItems) List<NotaItem> get items;@JsonKey(name: 'proveedor') String? get proveedor;@JsonKey(name: 'origen') NotaOrigen get origen;@JsonKey(name: 'nombre_contacto') String? get nombreContacto;@JsonKey(name: 'telefono') String? get telefono;@JsonKey(name: 'tratamiento_probable') String? get tratamientoProbable;@JsonKey(name: 'convertido', fromJson: _boolFromDb) bool get convertido;@JsonKey(name: 'id_paciente_convertido') String? get idPacienteConvertido;/// Plan de compra (solo listas de materiales). Se guarda en `plan_json`.
+@JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false) PurchasePlan get plan;
 /// Create a copy of Nota
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +29,16 @@ $NotaCopyWith<Nota> get copyWith => _$NotaCopyWithImpl<Nota>(this as Nota, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Nota&&(identical(other.idNota, idNota) || other.idNota == idNota)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.contenido, contenido) || other.contenido == contenido)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.idPaciente, idPaciente) || other.idPaciente == idPaciente)&&(identical(other.idClinica, idClinica) || other.idClinica == idClinica)&&(identical(other.idNotaRelacionada, idNotaRelacionada) || other.idNotaRelacionada == idNotaRelacionada)&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.proveedor, proveedor) || other.proveedor == proveedor)&&(identical(other.origen, origen) || other.origen == origen)&&(identical(other.nombreContacto, nombreContacto) || other.nombreContacto == nombreContacto)&&(identical(other.telefono, telefono) || other.telefono == telefono)&&(identical(other.tratamientoProbable, tratamientoProbable) || other.tratamientoProbable == tratamientoProbable)&&(identical(other.convertido, convertido) || other.convertido == convertido)&&(identical(other.idPacienteConvertido, idPacienteConvertido) || other.idPacienteConvertido == idPacienteConvertido));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Nota&&(identical(other.idNota, idNota) || other.idNota == idNota)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.contenido, contenido) || other.contenido == contenido)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.idPaciente, idPaciente) || other.idPaciente == idPaciente)&&(identical(other.idClinica, idClinica) || other.idClinica == idClinica)&&(identical(other.idNotaRelacionada, idNotaRelacionada) || other.idNotaRelacionada == idNotaRelacionada)&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.proveedor, proveedor) || other.proveedor == proveedor)&&(identical(other.origen, origen) || other.origen == origen)&&(identical(other.nombreContacto, nombreContacto) || other.nombreContacto == nombreContacto)&&(identical(other.telefono, telefono) || other.telefono == telefono)&&(identical(other.tratamientoProbable, tratamientoProbable) || other.tratamientoProbable == tratamientoProbable)&&(identical(other.convertido, convertido) || other.convertido == convertido)&&(identical(other.idPacienteConvertido, idPacienteConvertido) || other.idPacienteConvertido == idPacienteConvertido)&&(identical(other.plan, plan) || other.plan == plan));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,idNota,tipo,contenido,fecha,idPaciente,idClinica,idNotaRelacionada,const DeepCollectionEquality().hash(items),proveedor,origen,nombreContacto,telefono,tratamientoProbable,convertido,idPacienteConvertido);
+int get hashCode => Object.hash(runtimeType,idNota,tipo,contenido,fecha,idPaciente,idClinica,idNotaRelacionada,const DeepCollectionEquality().hash(items),proveedor,origen,nombreContacto,telefono,tratamientoProbable,convertido,idPacienteConvertido,plan);
 
 @override
 String toString() {
-  return 'Nota(idNota: $idNota, tipo: $tipo, contenido: $contenido, fecha: $fecha, idPaciente: $idPaciente, idClinica: $idClinica, idNotaRelacionada: $idNotaRelacionada, items: $items, proveedor: $proveedor, origen: $origen, nombreContacto: $nombreContacto, telefono: $telefono, tratamientoProbable: $tratamientoProbable, convertido: $convertido, idPacienteConvertido: $idPacienteConvertido)';
+  return 'Nota(idNota: $idNota, tipo: $tipo, contenido: $contenido, fecha: $fecha, idPaciente: $idPaciente, idClinica: $idClinica, idNotaRelacionada: $idNotaRelacionada, items: $items, proveedor: $proveedor, origen: $origen, nombreContacto: $nombreContacto, telefono: $telefono, tratamientoProbable: $tratamientoProbable, convertido: $convertido, idPacienteConvertido: $idPacienteConvertido, plan: $plan)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $NotaCopyWith<$Res>  {
   factory $NotaCopyWith(Nota value, $Res Function(Nota) _then) = _$NotaCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'id_nota') int? idNota,@JsonKey(name: 'tipo') NotaTipo tipo,@JsonKey(name: 'contenido') String? contenido,@JsonKey(name: 'fecha') String fecha,@JsonKey(name: 'id_paciente') String? idPaciente,@JsonKey(name: 'id_clinica') int? idClinica,@JsonKey(name: 'id_nota_relacionada') int? idNotaRelacionada,@JsonKey(name: 'items_json', fromJson: _parseItems) List<NotaItem> items,@JsonKey(name: 'proveedor') String? proveedor,@JsonKey(name: 'origen') NotaOrigen origen,@JsonKey(name: 'nombre_contacto') String? nombreContacto,@JsonKey(name: 'telefono') String? telefono,@JsonKey(name: 'tratamiento_probable') String? tratamientoProbable,@JsonKey(name: 'convertido', fromJson: _boolFromDb) bool convertido,@JsonKey(name: 'id_paciente_convertido') String? idPacienteConvertido
+@JsonKey(name: 'id_nota') int? idNota,@JsonKey(name: 'tipo') NotaTipo tipo,@JsonKey(name: 'contenido') String? contenido,@JsonKey(name: 'fecha') String fecha,@JsonKey(name: 'id_paciente') String? idPaciente,@JsonKey(name: 'id_clinica') int? idClinica,@JsonKey(name: 'id_nota_relacionada') int? idNotaRelacionada,@JsonKey(name: 'items_json', fromJson: _parseItems) List<NotaItem> items,@JsonKey(name: 'proveedor') String? proveedor,@JsonKey(name: 'origen') NotaOrigen origen,@JsonKey(name: 'nombre_contacto') String? nombreContacto,@JsonKey(name: 'telefono') String? telefono,@JsonKey(name: 'tratamiento_probable') String? tratamientoProbable,@JsonKey(name: 'convertido', fromJson: _boolFromDb) bool convertido,@JsonKey(name: 'id_paciente_convertido') String? idPacienteConvertido,@JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false) PurchasePlan plan
 });
 
 
@@ -65,7 +66,7 @@ class _$NotaCopyWithImpl<$Res>
 
 /// Create a copy of Nota
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? idNota = freezed,Object? tipo = null,Object? contenido = freezed,Object? fecha = null,Object? idPaciente = freezed,Object? idClinica = freezed,Object? idNotaRelacionada = freezed,Object? items = null,Object? proveedor = freezed,Object? origen = null,Object? nombreContacto = freezed,Object? telefono = freezed,Object? tratamientoProbable = freezed,Object? convertido = null,Object? idPacienteConvertido = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? idNota = freezed,Object? tipo = null,Object? contenido = freezed,Object? fecha = null,Object? idPaciente = freezed,Object? idClinica = freezed,Object? idNotaRelacionada = freezed,Object? items = null,Object? proveedor = freezed,Object? origen = null,Object? nombreContacto = freezed,Object? telefono = freezed,Object? tratamientoProbable = freezed,Object? convertido = null,Object? idPacienteConvertido = freezed,Object? plan = null,}) {
   return _then(_self.copyWith(
 idNota: freezed == idNota ? _self.idNota : idNota // ignore: cast_nullable_to_non_nullable
 as int?,tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nullable
@@ -82,7 +83,8 @@ as String?,telefono: freezed == telefono ? _self.telefono : telefono // ignore: 
 as String?,tratamientoProbable: freezed == tratamientoProbable ? _self.tratamientoProbable : tratamientoProbable // ignore: cast_nullable_to_non_nullable
 as String?,convertido: null == convertido ? _self.convertido : convertido // ignore: cast_nullable_to_non_nullable
 as bool,idPacienteConvertido: freezed == idPacienteConvertido ? _self.idPacienteConvertido : idPacienteConvertido // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,plan: null == plan ? _self.plan : plan // ignore: cast_nullable_to_non_nullable
+as PurchasePlan,
   ));
 }
 
@@ -167,10 +169,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'id_nota')  int? idNota, @JsonKey(name: 'tipo')  NotaTipo tipo, @JsonKey(name: 'contenido')  String? contenido, @JsonKey(name: 'fecha')  String fecha, @JsonKey(name: 'id_paciente')  String? idPaciente, @JsonKey(name: 'id_clinica')  int? idClinica, @JsonKey(name: 'id_nota_relacionada')  int? idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems)  List<NotaItem> items, @JsonKey(name: 'proveedor')  String? proveedor, @JsonKey(name: 'origen')  NotaOrigen origen, @JsonKey(name: 'nombre_contacto')  String? nombreContacto, @JsonKey(name: 'telefono')  String? telefono, @JsonKey(name: 'tratamiento_probable')  String? tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb)  bool convertido, @JsonKey(name: 'id_paciente_convertido')  String? idPacienteConvertido)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'id_nota')  int? idNota, @JsonKey(name: 'tipo')  NotaTipo tipo, @JsonKey(name: 'contenido')  String? contenido, @JsonKey(name: 'fecha')  String fecha, @JsonKey(name: 'id_paciente')  String? idPaciente, @JsonKey(name: 'id_clinica')  int? idClinica, @JsonKey(name: 'id_nota_relacionada')  int? idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems)  List<NotaItem> items, @JsonKey(name: 'proveedor')  String? proveedor, @JsonKey(name: 'origen')  NotaOrigen origen, @JsonKey(name: 'nombre_contacto')  String? nombreContacto, @JsonKey(name: 'telefono')  String? telefono, @JsonKey(name: 'tratamiento_probable')  String? tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb)  bool convertido, @JsonKey(name: 'id_paciente_convertido')  String? idPacienteConvertido, @JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false)  PurchasePlan plan)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Nota() when $default != null:
-return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaciente,_that.idClinica,_that.idNotaRelacionada,_that.items,_that.proveedor,_that.origen,_that.nombreContacto,_that.telefono,_that.tratamientoProbable,_that.convertido,_that.idPacienteConvertido);case _:
+return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaciente,_that.idClinica,_that.idNotaRelacionada,_that.items,_that.proveedor,_that.origen,_that.nombreContacto,_that.telefono,_that.tratamientoProbable,_that.convertido,_that.idPacienteConvertido,_that.plan);case _:
   return orElse();
 
 }
@@ -188,10 +190,10 @@ return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaci
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'id_nota')  int? idNota, @JsonKey(name: 'tipo')  NotaTipo tipo, @JsonKey(name: 'contenido')  String? contenido, @JsonKey(name: 'fecha')  String fecha, @JsonKey(name: 'id_paciente')  String? idPaciente, @JsonKey(name: 'id_clinica')  int? idClinica, @JsonKey(name: 'id_nota_relacionada')  int? idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems)  List<NotaItem> items, @JsonKey(name: 'proveedor')  String? proveedor, @JsonKey(name: 'origen')  NotaOrigen origen, @JsonKey(name: 'nombre_contacto')  String? nombreContacto, @JsonKey(name: 'telefono')  String? telefono, @JsonKey(name: 'tratamiento_probable')  String? tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb)  bool convertido, @JsonKey(name: 'id_paciente_convertido')  String? idPacienteConvertido)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'id_nota')  int? idNota, @JsonKey(name: 'tipo')  NotaTipo tipo, @JsonKey(name: 'contenido')  String? contenido, @JsonKey(name: 'fecha')  String fecha, @JsonKey(name: 'id_paciente')  String? idPaciente, @JsonKey(name: 'id_clinica')  int? idClinica, @JsonKey(name: 'id_nota_relacionada')  int? idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems)  List<NotaItem> items, @JsonKey(name: 'proveedor')  String? proveedor, @JsonKey(name: 'origen')  NotaOrigen origen, @JsonKey(name: 'nombre_contacto')  String? nombreContacto, @JsonKey(name: 'telefono')  String? telefono, @JsonKey(name: 'tratamiento_probable')  String? tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb)  bool convertido, @JsonKey(name: 'id_paciente_convertido')  String? idPacienteConvertido, @JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false)  PurchasePlan plan)  $default,) {final _that = this;
 switch (_that) {
 case _Nota():
-return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaciente,_that.idClinica,_that.idNotaRelacionada,_that.items,_that.proveedor,_that.origen,_that.nombreContacto,_that.telefono,_that.tratamientoProbable,_that.convertido,_that.idPacienteConvertido);case _:
+return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaciente,_that.idClinica,_that.idNotaRelacionada,_that.items,_that.proveedor,_that.origen,_that.nombreContacto,_that.telefono,_that.tratamientoProbable,_that.convertido,_that.idPacienteConvertido,_that.plan);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +210,10 @@ return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaci
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'id_nota')  int? idNota, @JsonKey(name: 'tipo')  NotaTipo tipo, @JsonKey(name: 'contenido')  String? contenido, @JsonKey(name: 'fecha')  String fecha, @JsonKey(name: 'id_paciente')  String? idPaciente, @JsonKey(name: 'id_clinica')  int? idClinica, @JsonKey(name: 'id_nota_relacionada')  int? idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems)  List<NotaItem> items, @JsonKey(name: 'proveedor')  String? proveedor, @JsonKey(name: 'origen')  NotaOrigen origen, @JsonKey(name: 'nombre_contacto')  String? nombreContacto, @JsonKey(name: 'telefono')  String? telefono, @JsonKey(name: 'tratamiento_probable')  String? tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb)  bool convertido, @JsonKey(name: 'id_paciente_convertido')  String? idPacienteConvertido)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'id_nota')  int? idNota, @JsonKey(name: 'tipo')  NotaTipo tipo, @JsonKey(name: 'contenido')  String? contenido, @JsonKey(name: 'fecha')  String fecha, @JsonKey(name: 'id_paciente')  String? idPaciente, @JsonKey(name: 'id_clinica')  int? idClinica, @JsonKey(name: 'id_nota_relacionada')  int? idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems)  List<NotaItem> items, @JsonKey(name: 'proveedor')  String? proveedor, @JsonKey(name: 'origen')  NotaOrigen origen, @JsonKey(name: 'nombre_contacto')  String? nombreContacto, @JsonKey(name: 'telefono')  String? telefono, @JsonKey(name: 'tratamiento_probable')  String? tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb)  bool convertido, @JsonKey(name: 'id_paciente_convertido')  String? idPacienteConvertido, @JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false)  PurchasePlan plan)?  $default,) {final _that = this;
 switch (_that) {
 case _Nota() when $default != null:
-return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaciente,_that.idClinica,_that.idNotaRelacionada,_that.items,_that.proveedor,_that.origen,_that.nombreContacto,_that.telefono,_that.tratamientoProbable,_that.convertido,_that.idPacienteConvertido);case _:
+return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaciente,_that.idClinica,_that.idNotaRelacionada,_that.items,_that.proveedor,_that.origen,_that.nombreContacto,_that.telefono,_that.tratamientoProbable,_that.convertido,_that.idPacienteConvertido,_that.plan);case _:
   return null;
 
 }
@@ -223,7 +225,7 @@ return $default(_that.idNota,_that.tipo,_that.contenido,_that.fecha,_that.idPaci
 @JsonSerializable()
 
 class _Nota extends Nota {
-  const _Nota({@JsonKey(name: 'id_nota') this.idNota, @JsonKey(name: 'tipo') required this.tipo, @JsonKey(name: 'contenido') this.contenido, @JsonKey(name: 'fecha') required this.fecha, @JsonKey(name: 'id_paciente') this.idPaciente, @JsonKey(name: 'id_clinica') this.idClinica, @JsonKey(name: 'id_nota_relacionada') this.idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems) final  List<NotaItem> items = const [], @JsonKey(name: 'proveedor') this.proveedor, @JsonKey(name: 'origen') this.origen = NotaOrigen.manual, @JsonKey(name: 'nombre_contacto') this.nombreContacto, @JsonKey(name: 'telefono') this.telefono, @JsonKey(name: 'tratamiento_probable') this.tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb) this.convertido = false, @JsonKey(name: 'id_paciente_convertido') this.idPacienteConvertido}): _items = items,super._();
+  const _Nota({@JsonKey(name: 'id_nota') this.idNota, @JsonKey(name: 'tipo') required this.tipo, @JsonKey(name: 'contenido') this.contenido, @JsonKey(name: 'fecha') required this.fecha, @JsonKey(name: 'id_paciente') this.idPaciente, @JsonKey(name: 'id_clinica') this.idClinica, @JsonKey(name: 'id_nota_relacionada') this.idNotaRelacionada, @JsonKey(name: 'items_json', fromJson: _parseItems) final  List<NotaItem> items = const [], @JsonKey(name: 'proveedor') this.proveedor, @JsonKey(name: 'origen') this.origen = NotaOrigen.manual, @JsonKey(name: 'nombre_contacto') this.nombreContacto, @JsonKey(name: 'telefono') this.telefono, @JsonKey(name: 'tratamiento_probable') this.tratamientoProbable, @JsonKey(name: 'convertido', fromJson: _boolFromDb) this.convertido = false, @JsonKey(name: 'id_paciente_convertido') this.idPacienteConvertido, @JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false) this.plan = const PurchasePlan()}): _items = items,super._();
   factory _Nota.fromJson(Map<String, dynamic> json) => _$NotaFromJson(json);
 
 @override@JsonKey(name: 'id_nota') final  int? idNota;
@@ -247,6 +249,8 @@ class _Nota extends Nota {
 @override@JsonKey(name: 'tratamiento_probable') final  String? tratamientoProbable;
 @override@JsonKey(name: 'convertido', fromJson: _boolFromDb) final  bool convertido;
 @override@JsonKey(name: 'id_paciente_convertido') final  String? idPacienteConvertido;
+/// Plan de compra (solo listas de materiales). Se guarda en `plan_json`.
+@override@JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false) final  PurchasePlan plan;
 
 /// Create a copy of Nota
 /// with the given fields replaced by the non-null parameter values.
@@ -261,16 +265,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Nota&&(identical(other.idNota, idNota) || other.idNota == idNota)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.contenido, contenido) || other.contenido == contenido)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.idPaciente, idPaciente) || other.idPaciente == idPaciente)&&(identical(other.idClinica, idClinica) || other.idClinica == idClinica)&&(identical(other.idNotaRelacionada, idNotaRelacionada) || other.idNotaRelacionada == idNotaRelacionada)&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.proveedor, proveedor) || other.proveedor == proveedor)&&(identical(other.origen, origen) || other.origen == origen)&&(identical(other.nombreContacto, nombreContacto) || other.nombreContacto == nombreContacto)&&(identical(other.telefono, telefono) || other.telefono == telefono)&&(identical(other.tratamientoProbable, tratamientoProbable) || other.tratamientoProbable == tratamientoProbable)&&(identical(other.convertido, convertido) || other.convertido == convertido)&&(identical(other.idPacienteConvertido, idPacienteConvertido) || other.idPacienteConvertido == idPacienteConvertido));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Nota&&(identical(other.idNota, idNota) || other.idNota == idNota)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.contenido, contenido) || other.contenido == contenido)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.idPaciente, idPaciente) || other.idPaciente == idPaciente)&&(identical(other.idClinica, idClinica) || other.idClinica == idClinica)&&(identical(other.idNotaRelacionada, idNotaRelacionada) || other.idNotaRelacionada == idNotaRelacionada)&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.proveedor, proveedor) || other.proveedor == proveedor)&&(identical(other.origen, origen) || other.origen == origen)&&(identical(other.nombreContacto, nombreContacto) || other.nombreContacto == nombreContacto)&&(identical(other.telefono, telefono) || other.telefono == telefono)&&(identical(other.tratamientoProbable, tratamientoProbable) || other.tratamientoProbable == tratamientoProbable)&&(identical(other.convertido, convertido) || other.convertido == convertido)&&(identical(other.idPacienteConvertido, idPacienteConvertido) || other.idPacienteConvertido == idPacienteConvertido)&&(identical(other.plan, plan) || other.plan == plan));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,idNota,tipo,contenido,fecha,idPaciente,idClinica,idNotaRelacionada,const DeepCollectionEquality().hash(_items),proveedor,origen,nombreContacto,telefono,tratamientoProbable,convertido,idPacienteConvertido);
+int get hashCode => Object.hash(runtimeType,idNota,tipo,contenido,fecha,idPaciente,idClinica,idNotaRelacionada,const DeepCollectionEquality().hash(_items),proveedor,origen,nombreContacto,telefono,tratamientoProbable,convertido,idPacienteConvertido,plan);
 
 @override
 String toString() {
-  return 'Nota(idNota: $idNota, tipo: $tipo, contenido: $contenido, fecha: $fecha, idPaciente: $idPaciente, idClinica: $idClinica, idNotaRelacionada: $idNotaRelacionada, items: $items, proveedor: $proveedor, origen: $origen, nombreContacto: $nombreContacto, telefono: $telefono, tratamientoProbable: $tratamientoProbable, convertido: $convertido, idPacienteConvertido: $idPacienteConvertido)';
+  return 'Nota(idNota: $idNota, tipo: $tipo, contenido: $contenido, fecha: $fecha, idPaciente: $idPaciente, idClinica: $idClinica, idNotaRelacionada: $idNotaRelacionada, items: $items, proveedor: $proveedor, origen: $origen, nombreContacto: $nombreContacto, telefono: $telefono, tratamientoProbable: $tratamientoProbable, convertido: $convertido, idPacienteConvertido: $idPacienteConvertido, plan: $plan)';
 }
 
 
@@ -281,7 +285,7 @@ abstract mixin class _$NotaCopyWith<$Res> implements $NotaCopyWith<$Res> {
   factory _$NotaCopyWith(_Nota value, $Res Function(_Nota) _then) = __$NotaCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'id_nota') int? idNota,@JsonKey(name: 'tipo') NotaTipo tipo,@JsonKey(name: 'contenido') String? contenido,@JsonKey(name: 'fecha') String fecha,@JsonKey(name: 'id_paciente') String? idPaciente,@JsonKey(name: 'id_clinica') int? idClinica,@JsonKey(name: 'id_nota_relacionada') int? idNotaRelacionada,@JsonKey(name: 'items_json', fromJson: _parseItems) List<NotaItem> items,@JsonKey(name: 'proveedor') String? proveedor,@JsonKey(name: 'origen') NotaOrigen origen,@JsonKey(name: 'nombre_contacto') String? nombreContacto,@JsonKey(name: 'telefono') String? telefono,@JsonKey(name: 'tratamiento_probable') String? tratamientoProbable,@JsonKey(name: 'convertido', fromJson: _boolFromDb) bool convertido,@JsonKey(name: 'id_paciente_convertido') String? idPacienteConvertido
+@JsonKey(name: 'id_nota') int? idNota,@JsonKey(name: 'tipo') NotaTipo tipo,@JsonKey(name: 'contenido') String? contenido,@JsonKey(name: 'fecha') String fecha,@JsonKey(name: 'id_paciente') String? idPaciente,@JsonKey(name: 'id_clinica') int? idClinica,@JsonKey(name: 'id_nota_relacionada') int? idNotaRelacionada,@JsonKey(name: 'items_json', fromJson: _parseItems) List<NotaItem> items,@JsonKey(name: 'proveedor') String? proveedor,@JsonKey(name: 'origen') NotaOrigen origen,@JsonKey(name: 'nombre_contacto') String? nombreContacto,@JsonKey(name: 'telefono') String? telefono,@JsonKey(name: 'tratamiento_probable') String? tratamientoProbable,@JsonKey(name: 'convertido', fromJson: _boolFromDb) bool convertido,@JsonKey(name: 'id_paciente_convertido') String? idPacienteConvertido,@JsonKey(name: 'plan_json', fromJson: PurchasePlan.fromJson, includeToJson: false) PurchasePlan plan
 });
 
 
@@ -298,7 +302,7 @@ class __$NotaCopyWithImpl<$Res>
 
 /// Create a copy of Nota
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? idNota = freezed,Object? tipo = null,Object? contenido = freezed,Object? fecha = null,Object? idPaciente = freezed,Object? idClinica = freezed,Object? idNotaRelacionada = freezed,Object? items = null,Object? proveedor = freezed,Object? origen = null,Object? nombreContacto = freezed,Object? telefono = freezed,Object? tratamientoProbable = freezed,Object? convertido = null,Object? idPacienteConvertido = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? idNota = freezed,Object? tipo = null,Object? contenido = freezed,Object? fecha = null,Object? idPaciente = freezed,Object? idClinica = freezed,Object? idNotaRelacionada = freezed,Object? items = null,Object? proveedor = freezed,Object? origen = null,Object? nombreContacto = freezed,Object? telefono = freezed,Object? tratamientoProbable = freezed,Object? convertido = null,Object? idPacienteConvertido = freezed,Object? plan = null,}) {
   return _then(_Nota(
 idNota: freezed == idNota ? _self.idNota : idNota // ignore: cast_nullable_to_non_nullable
 as int?,tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nullable
@@ -315,7 +319,8 @@ as String?,telefono: freezed == telefono ? _self.telefono : telefono // ignore: 
 as String?,tratamientoProbable: freezed == tratamientoProbable ? _self.tratamientoProbable : tratamientoProbable // ignore: cast_nullable_to_non_nullable
 as String?,convertido: null == convertido ? _self.convertido : convertido // ignore: cast_nullable_to_non_nullable
 as bool,idPacienteConvertido: freezed == idPacienteConvertido ? _self.idPacienteConvertido : idPacienteConvertido // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,plan: null == plan ? _self.plan : plan // ignore: cast_nullable_to_non_nullable
+as PurchasePlan,
   ));
 }
 

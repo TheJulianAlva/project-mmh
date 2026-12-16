@@ -20,11 +20,12 @@ void main() {
     testDb.dispose();
   });
 
-  test('una base nueva se crea en la versión 4 con todas las tablas', () async {
+  test('una base nueva se crea en la versión 5 con todas las tablas', () async {
     final db = await helper.database;
-    expect(await db.getVersion(), 4);
+    expect(await db.getVersion(), 5);
     expect(await tableNames(db), [
       'clinicas',
+      'nota_imagenes',
       'notas',
       'objetivos',
       'odontogramas',
@@ -87,7 +88,7 @@ void main() {
     );
     await raw.close();
 
-    // El helper actual (versión 4) la abre sin borrarla.
+    // El helper actual (versión 5) la abre sin borrarla.
     final db = await helper.database;
     final rows = await db.query('periodos');
     expect(rows, hasLength(1));
@@ -98,7 +99,7 @@ void main() {
     'path expone la ruta del archivo y schemaVersion la versión actual',
     () async {
       expect(await helper.path, testDb.path);
-      expect(DatabaseHelper.schemaVersion, 4);
+      expect(DatabaseHelper.schemaVersion, 5);
     },
   );
 }

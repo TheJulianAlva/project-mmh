@@ -1,4 +1,6 @@
 import 'dart:io';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:image_picker/image_picker.dart';
@@ -17,6 +19,9 @@ class ImageService {
   static const Uuid _uuid = Uuid();
   static const String _imagesRoot = 'patient_images';
 
+  /// Raíz de las fotos de notas (`nota_images/<id_nota>/<uuid>.<ext>`).
+  static const String notasRoot = 'nota_images';
+
   /// Ruta absoluta al directorio de documentos, cacheada en el arranque.
   static String? _appDocPath;
 
@@ -26,33 +31,68 @@ class ImageService {
   }
 
   static Future<String> _root() async {
-    return _appDocPath ??=
-        (await getApplicationDocumentsDirectory()).path;
+    return _appDocPath ??= (await getApplicationDocumentsDirectory()).path;
   }
 
   Future<XFile?> pickImage(ImageSource source) async {
     return await _picker.pickImage(source: source);
   }
 
-  /// Guarda la imagen y devuelve una ruta **relativa** apta para persistir.
-  Future<String> saveImage(XFile imageFile, String subDirectory) async {
+  /// Como [pickImage], reducida: las fotos de notas son temporales y no
+  /// necesitan resolución completa.
+  Future<XFile?> pickNotaImage(ImageSource source) async {
+    return await _picker.pickImage(
+      source: source,
+      maxWidth: 1600,
+      imageQuality: 80,
+    );
+  }
+
+  /// Guarda una foto de la nota [idNota] y devuelve su ruta relativa.
+  Future<String> saveNotaImage(XFile imageFile, int idNota) =>
+      saveImage(imageFile, '$idNota', root: notasRoot);
+
+  /// Borra la carpeta con todas las fotos de la nota [idNota].
+  Future<void> deleteNotaImages(int idNota) async {
     final String root = await _root();
-    final String relDir = p.join(_imagesRoot, subDirectory);
-    final Directory absDir = Directory(p.join(root, relDir));
+    final dir = Directory(p.join(root, notasRoot, '$idNota'));
+    if (await dir.exists()) {
+      await dir.delete(recursive: true);
+    }
+  }
+
+  /// Solo para pruebas: fija el directorio de documentos.
+  @visibleForTesting
+  static void debugSetRoot(String path) => _appDocPath = path;
+
+  /// Guarda la imagen y devuelve una ruta **relativa** apta para persistir.
+  Future<String> saveImage(
+    XFile imageFile,
+    String subDirectory, {
+    String root = _imagesRoot,
+  }) async {
+    final String docs = await _root();
+    final String relDir = p.join(root, subDirectory);
+    final Directory absDir = Directory(p.join(docs, relDir));
     if (!await absDir.exists()) {
       await absDir.create(recursive: true);
     }
 
     final String fileName = '${_uuid.v4()}${p.extension(imageFile.path)}';
     final String relPath = p.join(relDir, fileName);
-    await imageFile.saveTo(p.join(root, relPath));
+    await imageFile.saveTo(p.join(docs, relPath));
     return relPath;
   }
 
   /// Normaliza una ruta almacenada a relativa respecto al directorio de
   /// documentos. Soporta datos legados guardados como ruta absoluta.
   static String toRelativePath(String storedPath) {
-    for (final marker in ['$_imagesRoot/', '$_imagesRoot\\']) {
+    for (final marker in [
+      '$_imagesRoot/',
+      '$_imagesRoot\\',
+      '$notasRoot/',
+      '$notasRoot\\',
+    ]) {
       final idx = storedPath.indexOf(marker);
       if (idx >= 0) return storedPath.substring(idx).replaceAll('\\', '/');
     }

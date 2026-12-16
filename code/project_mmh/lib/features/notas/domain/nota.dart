@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
+import 'package:project_mmh/features/notas/domain/purchase_plan.dart';
 
 part 'nota.freezed.dart';
 part 'nota.g.dart';
@@ -32,6 +33,15 @@ abstract class Nota with _$Nota {
     @Default(false)
     bool convertido,
     @JsonKey(name: 'id_paciente_convertido') String? idPacienteConvertido,
+
+    /// Plan de compra (solo listas de materiales). Se guarda en `plan_json`.
+    @JsonKey(
+      name: 'plan_json',
+      fromJson: PurchasePlan.fromJson,
+      includeToJson: false,
+    )
+    @Default(PurchasePlan())
+    PurchasePlan plan,
   }) = _Nota;
 
   factory Nota.fromJson(Map<String, dynamic> json) => _$NotaFromJson(json);

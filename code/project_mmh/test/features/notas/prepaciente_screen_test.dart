@@ -194,4 +194,32 @@ void main() {
 
     expect(find.text('Prepacientes'), findsOneWidget);
   });
+
+  testWidgets('un prepaciente nuevo sin guardar no ofrece convertir', (
+    tester,
+  ) async {
+    final repo = FakeNotasRepository();
+    await pumpNotasScreen(tester, const PrepacienteScreen(), repo);
+    expect(find.text('Convertir en paciente'), findsNothing);
+  });
+
+  testWidgets('guardar un prepaciente que se convirtió no lo desmarca', (
+    tester,
+  ) async {
+    final repo = FakeNotasRepository([_existing()]);
+    await pumpNotasScreen(tester, const PrepacienteScreen(notaId: 3), repo);
+    // Se convierte desde el formulario de paciente mientras esta pantalla
+    // sigue abierta.
+    repo.stored[0] = repo.stored[0].copyWith(
+      convertido: true,
+      idPacienteConvertido: 'EXP-1',
+    );
+
+    await _enter(tester, _observaciones, 'cambio');
+    await _settleSave(tester);
+
+    expect(repo.stored.single.contenido, 'cambio');
+    expect(repo.stored.single.convertido, isTrue);
+    expect(repo.stored.single.idPacienteConvertido, 'EXP-1');
+  });
 }

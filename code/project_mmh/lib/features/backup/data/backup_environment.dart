@@ -25,6 +25,9 @@ class BackupEnvironment {
   /// `ImageService`).
   static const imagesFolder = 'patient_images';
 
+  /// Carpeta de fotos de notas (la misma que usa `ImageService`).
+  static const notaImagesFolder = 'nota_images';
+
   final DatabaseHelper dbHelper;
   final SharedPreferences prefs;
   final BackupPrefs backupPrefs;
@@ -37,4 +40,7 @@ class BackupEnvironment {
   DateTime now() => _clock();
 
   Directory get imagesDir => Directory(p.join(documentsDir.path, imagesFolder));
+
+  Directory get notaImagesDir =>
+      Directory(p.join(documentsDir.path, notaImagesFolder));
 }

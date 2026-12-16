@@ -27,3 +27,6 @@ const int kMaxIdExpediente = 15;
 /// Edad mínima / máxima admitida para un paciente (alineado con el CHECK de BD).
 const int kEdadMinPaciente = 0;
 const int kEdadMaxPaciente = 120;
+
+/// Máximo de fotos por nota.
+const int kMaxImagenesPorNota = 4;

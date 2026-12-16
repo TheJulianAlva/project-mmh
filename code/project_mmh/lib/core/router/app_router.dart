@@ -18,9 +18,11 @@ import 'package:project_mmh/features/settings/presentation/screens/reminders_set
 import 'package:project_mmh/features/diagnosis/presentation/screens/diagnosis_wizard_screen.dart';
 import 'package:project_mmh/features/dev/presentation/style_guide_screen.dart';
 import 'package:project_mmh/features/notas/presentation/screens/notas_screen.dart';
+import 'package:project_mmh/features/pacientes/domain/patient_prefill.dart';
 import 'package:project_mmh/features/notas/presentation/screens/nota_screen.dart';
 import 'package:project_mmh/features/notas/presentation/screens/prepaciente_screen.dart';
 import 'package:project_mmh/features/notas/presentation/screens/lista_materiales_screen.dart';
+import 'package:project_mmh/features/notas/presentation/screens/comparador_screen.dart';
 import 'package:project_mmh/features/notas/presentation/screens/cotizacion_screen.dart';
 
 final appRouter = GoRouter(
@@ -136,7 +138,10 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/patient-create',
-      builder: (context, state) => const PatientScreen(),
+      builder: (context, state) {
+        final extra = state.extra;
+        return PatientScreen(prefill: extra is PatientPrefill ? extra : null);
+      },
     ),
     GoRoute(
       path: '/patient-odontograma/:id',
@@ -195,6 +200,16 @@ final appRouter = GoRouter(
         return ListaMaterialesScreen(listaId: id);
       },
       routes: [
+        GoRoute(
+          path: 'comparar',
+          builder: (context, state) {
+            final id = int.tryParse(state.pathParameters['id'] ?? '');
+            if (id == null) {
+              return const _RouteErrorScreen(message: 'Lista no válida');
+            }
+            return ComparadorScreen(listaId: id);
+          },
+        ),
         GoRoute(
           path: 'cotizacion-nueva',
           builder: (context, state) {

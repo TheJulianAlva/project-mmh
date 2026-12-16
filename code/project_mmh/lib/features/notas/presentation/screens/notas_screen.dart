@@ -14,8 +14,10 @@ class NotasScreen extends StatefulWidget {
 
 class _NotasScreenState extends State<NotasScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController =
-      TabController(length: 3, vsync: this);
+  late final TabController _tabController = TabController(
+    length: 3,
+    vsync: this,
+  );
 
   static const _createRoutes = [
     '/notas/nueva',
@@ -34,8 +36,7 @@ class _NotasScreenState extends State<NotasScreen>
     return AppScaffold(
       title: 'Notas',
       floatingActionButton: FloatingActionButton(
-        onPressed: () =>
-            context.push(_createRoutes[_tabController.index]),
+        onPressed: () => context.push(_createRoutes[_tabController.index]),
         child: const Icon(Icons.add),
       ),
       slivers: [

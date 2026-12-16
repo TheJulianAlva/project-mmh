@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:project_mmh/core/presentation/widgets/app_async_detail.dart';
 import 'package:project_mmh/core/presentation/widgets/app_form_screen.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
+import 'package:project_mmh/features/notas/presentation/providers/notas_providers.dart';
 import 'package:project_mmh/features/pacientes/application/patient_saver.dart';
 import 'package:project_mmh/features/pacientes/domain/patient.dart';
+import 'package:project_mmh/features/pacientes/domain/patient_prefill.dart';
 import 'package:project_mmh/features/pacientes/presentation/providers/patients_provider.dart';
 import 'package:project_mmh/features/pacientes/presentation/widgets/patient_form_fields.dart';
 import 'package:project_mmh/features/pacientes/presentation/widgets/patient_images_field.dart';
@@ -15,9 +18,13 @@ import 'package:project_mmh/features/pacientes/presentation/widgets/patient_imag
 /// guarda con el botón "Guardar" (un paciente exige datos obligatorios, así que
 /// no se autoguarda).
 class PatientScreen extends ConsumerStatefulWidget {
-  const PatientScreen({super.key, this.patientId});
+  const PatientScreen({super.key, this.patientId, this.prefill});
 
   final String? patientId;
+
+  /// Datos de partida al crear (p. ej. desde un prepaciente). Se ignora al
+  /// editar.
+  final PatientPrefill? prefill;
 
   @override
   ConsumerState<PatientScreen> createState() => _PatientScreenState();
@@ -30,7 +37,9 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
   /// vez: el formulario no debe reiniciarse si el proveedor se recarga.
   Patient? _original;
   bool _seeded = false;
-  PatientImagesState _images = const PatientImagesState();
+  late PatientImagesState _images = PatientImagesState(
+    added: List.of(widget.prefill?.fotos ?? const []),
+  );
 
   Future<void> _save(Map<String, dynamic> values) async {
     final saver = PatientSaver(
@@ -45,7 +54,8 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
     );
     final original = _original;
     if (original == null) {
-      await saver.create(draft);
+      final id = await saver.create(draft);
+      await _completeConversion(id);
       if (mounted) context.pop();
       return;
     }
@@ -55,6 +65,26 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
       context.go('/pacientes/$newId');
     } else {
       context.pop();
+    }
+  }
+
+  /// Si el paciente viene de un prepaciente, lo marca como convertido. Ya con
+  /// el paciente creado, un fallo aquí no deshace nada: solo se avisa.
+  Future<void> _completeConversion(String idExpediente) async {
+    final idPrepaciente = widget.prefill?.idPrepaciente;
+    if (idPrepaciente == null) return;
+    try {
+      await ref
+          .read(notasProvider.notifier)
+          .markConverted(idPrepaciente, idExpediente);
+    } catch (e) {
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          accion: 'marcar el prepaciente como convertido',
+        );
+      }
     }
   }
 
@@ -82,10 +112,11 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PatientFormFields(initial: original),
+          PatientFormFields(initial: original, prefill: widget.prefill),
           const SizedBox(height: AppSpacing.md),
           PatientImagesField(
             existing: original?.imagenesPaths ?? const [],
+            initialAdded: widget.prefill?.fotos ?? const [],
             onChanged: (state) => _images = state,
           ),
           const SizedBox(height: AppSpacing.xl),

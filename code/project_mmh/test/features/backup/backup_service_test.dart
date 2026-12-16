@@ -34,6 +34,7 @@ void main() {
     recovery = RecoveryKey.generate();
     await env.addPatient('EXP-001', nombre: 'Zacarías');
     env.addImage('EXP-001', 'a.jpg', [1, 2, 3, 4]);
+    env.addNotaImage(7, 'n.jpg', [7, 7]);
   });
 
   tearDown(() => env.dispose());
@@ -88,7 +89,7 @@ void main() {
       );
       expect(manifest.includesImages, isFalse);
       expect(manifest.appVersion, '1.2.1');
-      expect(manifest.dbVersion, 4);
+      expect(manifest.dbVersion, 5);
       expect(manifest.counts['pacientes'], 1);
       expect(
         File(p.join(out.path, BackupLayout.database)).existsSync(),
@@ -112,6 +113,29 @@ void main() {
         File(p.join(out.path, 'images', 'EXP-001', 'a.jpg')).readAsBytesSync(),
         [1, 2, 3, 4],
       );
+    });
+
+    test('completo: incluye las fotos de notas en nota_images', () async {
+      final file = await service.createBackup(
+        password: 'una-contraseña',
+        includeImages: true,
+      );
+      final out = await open(file);
+
+      expect(
+        File(p.join(out.path, 'nota_images', '7', 'n.jpg')).readAsBytesSync(),
+        [7, 7],
+      );
+    });
+
+    test('ligero: no incluye las fotos de notas', () async {
+      final file = await service.createBackup(
+        password: 'una-contraseña',
+        includeImages: false,
+      );
+      final out = await open(file);
+
+      expect(Directory(p.join(out.path, 'nota_images')).existsSync(), isFalse);
     });
 
     test('las preferencias que viajan son solo las portables', () async {

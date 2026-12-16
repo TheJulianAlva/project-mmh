@@ -7,6 +7,7 @@ part of 'nota_item.dart';
 // **************************************************************************
 
 _NotaItem _$NotaItemFromJson(Map<String, dynamic> json) => _NotaItem(
+  id: json['id'] as String?,
   nombre: json['nombre'] as String,
   cantidad: json['cantidad'] as num,
   unidad: json['unidad'] as String?,
@@ -14,6 +15,7 @@ _NotaItem _$NotaItemFromJson(Map<String, dynamic> json) => _NotaItem(
 );
 
 Map<String, dynamic> _$NotaItemToJson(_NotaItem instance) => <String, dynamic>{
+  'id': instance.id,
   'nombre': instance.nombre,
   'cantidad': instance.cantidad,
   'unidad': instance.unidad,

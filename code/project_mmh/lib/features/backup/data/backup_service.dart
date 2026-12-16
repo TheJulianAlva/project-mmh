@@ -99,14 +99,19 @@ class BackupService {
     }
   }
 
-  List<ContainerEntry> _imageEntries() {
-    final root = _env.imagesDir;
+  /// Fotos de pacientes (`images/…`) y de notas (`nota_images/…`).
+  List<ContainerEntry> _imageEntries() => [
+    ..._entriesOf(_env.imagesDir, BackupLayout.imagesPrefix),
+    ..._entriesOf(_env.notaImagesDir, BackupLayout.notaImagesPrefix),
+  ];
+
+  List<ContainerEntry> _entriesOf(Directory root, String prefix) {
     if (!root.existsSync()) return const [];
     return [
       for (final entity in root.listSync(recursive: true))
         if (entity is File)
           ContainerEntry.file(
-            BackupLayout.imagesPrefix +
+            prefix +
                 p.posix.joinAll(
                   p.split(p.relative(entity.path, from: root.path)),
                 ),

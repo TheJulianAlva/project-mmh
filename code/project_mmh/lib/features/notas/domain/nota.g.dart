@@ -26,6 +26,10 @@ _Nota _$NotaFromJson(Map<String, dynamic> json) => _Nota(
   convertido:
       json['convertido'] == null ? false : _boolFromDb(json['convertido']),
   idPacienteConvertido: json['id_paciente_convertido'] as String?,
+  plan:
+      json['plan_json'] == null
+          ? const PurchasePlan()
+          : PurchasePlan.fromJson(json['plan_json']),
 );
 
 Map<String, dynamic> _$NotaToJson(_Nota instance) => <String, dynamic>{

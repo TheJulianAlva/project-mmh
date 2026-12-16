@@ -36,11 +36,16 @@ class PatientImagesField extends ConsumerStatefulWidget {
     super.key,
     required this.existing,
     required this.onChanged,
+    this.initialAdded = const [],
   });
 
   /// Rutas ya guardadas del paciente (vacío al crear).
   final List<String> existing;
   final ValueChanged<PatientImagesState> onChanged;
+
+  /// Fotos que ya se presentan como agregadas al abrir (p. ej. las de un
+  /// prepaciente que se convierte).
+  final List<XFile> initialAdded;
 
   @override
   ConsumerState<PatientImagesField> createState() => _PatientImagesFieldState();
@@ -49,7 +54,7 @@ class PatientImagesField extends ConsumerStatefulWidget {
 class _PatientImagesFieldState extends ConsumerState<PatientImagesField> {
   late final List<String> _kept = List.of(widget.existing);
   final List<String> _removed = [];
-  final List<XFile> _added = [];
+  late final List<XFile> _added = List.of(widget.initialAdded);
 
   void _emit() {
     widget.onChanged(

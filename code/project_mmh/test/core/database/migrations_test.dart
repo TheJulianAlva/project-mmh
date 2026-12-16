@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_mmh/core/database/database_helper.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -14,6 +16,7 @@ void main() {
     (version: 1, schema: schemaV1, duplicate: true),
     (version: 2, schema: schemaV2, duplicate: true),
     (version: 3, schema: schemaV3, duplicate: false),
+    (version: 4, schema: schemaV4, duplicate: false),
   ];
 
   // Esquema de referencia: base nueva creada con `onCreate`.
@@ -28,7 +31,7 @@ void main() {
   });
 
   for (final c in cases) {
-    group('migración v${c.version} → v4', () {
+    group('migración v${c.version} → v5', () {
       late TestDb testDb;
       late DatabaseHelper helper;
 
@@ -48,10 +51,15 @@ void main() {
         testDb.dispose();
       });
 
-      test('queda en la versión 4 y crea la tabla notas vacía', () async {
+      test('queda en la versión 5 con notas, fotos de notas y plan', () async {
         final db = await helper.database;
-        expect(await db.getVersion(), 4);
+        expect(await db.getVersion(), 5);
         expect(await db.query('notas'), isEmpty);
+        expect(await db.query('nota_imagenes'), isEmpty);
+        final columns = (await db.rawQuery(
+          'PRAGMA table_info(notas)',
+        )).map((r) => r['name']);
+        expect(columns, contains('plan_json'));
       });
 
       test('conserva los datos de todas las tablas', () async {
@@ -117,4 +125,121 @@ void main() {
       });
     });
   }
+
+  group('migración v4 → v5 con notas', () {
+    late TestDb testDb;
+    late DatabaseHelper helper;
+
+    Future<void> seedNotas(List<Map<String, Object?>> rows) async {
+      final db = await databaseFactory.openDatabase(testDb.path);
+      for (final r in rows) {
+        await db.insert('notas', r);
+      }
+      await db.close();
+    }
+
+    Map<String, Object?> nota(
+      int id,
+      String tipo, {
+      String? items,
+      int? relacionada,
+    }) => {
+      'id_nota': id,
+      'tipo': tipo,
+      'fecha': '2026-12-01T10:00:00',
+      'contenido': 'n$id',
+      'items_json': items,
+      'id_nota_relacionada': relacionada,
+    };
+
+    setUp(() async {
+      testDb = TestDb.create();
+      await createLegacyDb(testDb.path, 4, schemaV4);
+      helper = testDb.helper();
+    });
+
+    tearDown(() async {
+      await helper.close();
+      testDb.dispose();
+    });
+
+    Future<List<Map<String, dynamic>>> itemsOf(int id) async {
+      final db = await helper.database;
+      final row =
+          (await db.query(
+            'notas',
+            where: 'id_nota = ?',
+            whereArgs: [id],
+          )).single;
+      final raw = row['items_json'] as String?;
+      if (raw == null) return [];
+      return (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+    }
+
+    test('conserva las notas existentes', () async {
+      await seedNotas([nota(1, 'general'), nota(2, 'prepaciente')]);
+      final db = await helper.database;
+      expect(await db.query('notas'), hasLength(2));
+    });
+
+    test('asigna id a los ítems y empareja por nombre normalizado', () async {
+      await seedNotas([
+        nota(
+          1,
+          'lista_materiales',
+          items:
+              '[{"nombre":"Resina A2","cantidad":2},'
+              '{"nombre":"guantes","cantidad":1}]',
+        ),
+        nota(
+          2,
+          'cotizacion',
+          relacionada: 1,
+          items:
+              '[{"nombre":"  resina   a2 ","cantidad":2,"precio_unitario":180},'
+              '{"nombre":"Adhesivo","cantidad":1}]',
+        ),
+      ]);
+
+      final lista = await itemsOf(1);
+      final cot = await itemsOf(2);
+
+      expect(
+        lista.every((i) => (i['id'] as String?)?.isNotEmpty ?? false),
+        isTrue,
+      );
+      expect(lista[0]['id'], isNot(lista[1]['id']));
+      expect(cot[0]['id'], lista[0]['id']); // emparejado
+      expect(cot[1]['id'], isNotNull);
+      expect(lista.map((i) => i['id']), isNot(contains(cot[1]['id'])));
+    });
+
+    test('los ítems que ya traen id no se tocan', () async {
+      await seedNotas([
+        nota(
+          1,
+          'lista_materiales',
+          items: '[{"id":"fijo","nombre":"Resina","cantidad":1}]',
+        ),
+      ]);
+      expect((await itemsOf(1)).single['id'], 'fijo');
+    });
+
+    test('una nota sin ítems queda sin ítems', () async {
+      await seedNotas([nota(1, 'general')]);
+      expect(await itemsOf(1), isEmpty);
+    });
+
+    test('borrar una nota borra sus fotos (FK)', () async {
+      await seedNotas([nota(1, 'general')]);
+      final db = await helper.database;
+      await db.insert('nota_imagenes', {
+        'id_nota': 1,
+        'ruta': 'nota_images/1/a.jpg',
+        'fecha': '2026-12-01T10:00:00',
+      });
+      await db.delete('notas', where: 'id_nota = 1');
+      expect(await db.query('nota_imagenes'), isEmpty);
+    });
+  });
 }

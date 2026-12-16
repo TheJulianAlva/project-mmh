@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project_mmh/core/database/database_helper.dart';
 import 'package:project_mmh/features/notas/data/repositories/notas_repository.dart';
 import 'package:project_mmh/features/notas/domain/nota.dart';
+import 'package:project_mmh/features/notas/domain/nota_imagen.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
 import 'package:project_mmh/features/notas/domain/nota_tipo.dart';
+import 'package:project_mmh/features/notas/domain/purchase_plan.dart';
 
 import '../../helpers/test_database.dart';
 
@@ -136,5 +138,143 @@ void main() {
     await repo.updateNota(nota.copyWith(contenido: 'después'));
 
     expect((await repo.getNotaById(id))!.contenido, 'después');
+  });
+
+  test('plan_json hace ida y vuelta por la base', () async {
+    final id = await repo.insertNota(
+      lista().copyWith(
+        plan: const PurchasePlan(
+          decididoEn: '2026-12-15T10:00:00',
+          entries: [
+            PlanEntry(
+              idItem: 'r',
+              idCotizacion: 3,
+              estado: PlanEstado.asignado,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final back = (await repo.getNotaById(id))!;
+
+    expect(back.plan.decididoEn, '2026-12-15T10:00:00');
+    expect(back.plan.entryFor('r')!.idCotizacion, 3);
+  });
+
+  test('una nota sin plan guarda plan_json nulo', () async {
+    final id = await repo.insertNota(lista());
+    final db = await helper.database;
+    final row =
+        (await db.query('notas', where: 'id_nota = ?', whereArgs: [id])).single;
+    expect(row['plan_json'], isNull);
+  });
+
+  group('imágenes', () {
+    test('inserta, lista por nota en orden y borra una', () async {
+      final a = await repo.insertNota(lista());
+      final b = await repo.insertNota(lista());
+      final i1 = await repo.insertImagen(
+        NotaImagen(
+          idNota: a,
+          ruta: 'nota_images/$a/1.jpg',
+          fecha: '2026-12-01T10:00:00',
+        ),
+      );
+      await repo.insertImagen(
+        NotaImagen(
+          idNota: a,
+          ruta: 'nota_images/$a/2.jpg',
+          fecha: '2026-12-01T10:01:00',
+        ),
+      );
+      await repo.insertImagen(
+        NotaImagen(
+          idNota: b,
+          ruta: 'nota_images/$b/1.jpg',
+          fecha: '2026-12-01T10:02:00',
+        ),
+      );
+
+      expect((await repo.getImagenes(a)).map((i) => i.ruta), [
+        'nota_images/$a/1.jpg',
+        'nota_images/$a/2.jpg',
+      ]);
+
+      await repo.deleteImagen(i1);
+
+      expect((await repo.getImagenes(a)).map((i) => i.ruta), [
+        'nota_images/$a/2.jpg',
+      ]);
+      expect(await repo.getImagenes(b), hasLength(1));
+    });
+
+    test('borrar la nota borra sus imágenes', () async {
+      final a = await repo.insertNota(lista());
+      await repo.insertImagen(
+        NotaImagen(
+          idNota: a,
+          ruta: 'nota_images/$a/1.jpg',
+          fecha: '2026-12-01T10:00:00',
+        ),
+      );
+
+      await repo.deleteNota(a);
+
+      expect(await repo.getImagenes(a), isEmpty);
+    });
+  });
+
+  group('prepaciente convertido', () {
+    Future<void> insertPaciente() async {
+      final db = await helper.database;
+      await db.insert('pacientes', {
+        'id_expediente': 'EXP-1',
+        'nombre': 'Ana',
+        'primer_apellido': 'López',
+        'edad': 30,
+        'sexo': 'F',
+      });
+    }
+
+    Nota prepaciente() => const Nota(
+      tipo: NotaTipo.prepaciente,
+      fecha: '2026-12-01T09:00:00',
+      nombreContacto: 'Ana López',
+      convertido: true,
+      idPacienteConvertido: 'EXP-1',
+    );
+
+    test('guarda y lee convertido con el expediente', () async {
+      await insertPaciente();
+      final id = await repo.insertNota(prepaciente());
+
+      final back = (await repo.getNotaById(id))!;
+
+      expect(back.convertido, isTrue);
+      expect(back.idPacienteConvertido, 'EXP-1');
+    });
+
+    test('borrar el prepaciente convertido no toca al paciente', () async {
+      await insertPaciente();
+      final id = await repo.insertNota(prepaciente());
+
+      await repo.deleteNota(id);
+
+      final db = await helper.database;
+      expect(await db.query('pacientes'), hasLength(1));
+    });
+
+    test('borrar al paciente deja el prepaciente sin enlace', () async {
+      await insertPaciente();
+      final id = await repo.insertNota(prepaciente());
+
+      final db = await helper.database;
+      await db.delete('pacientes');
+
+      final back = (await repo.getNotaById(id))!;
+      expect(back.convertido, isTrue);
+      expect(back.idPacienteConvertido, isNull);
+    });
   });
 }

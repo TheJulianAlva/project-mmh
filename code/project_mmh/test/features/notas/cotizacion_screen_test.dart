@@ -88,6 +88,31 @@ void main() {
       );
     });
 
+    testWidgets(
+      'la cotización nueva conserva los ids de los ítems de la lista',
+      (tester) async {
+        final repo = FakeNotasRepository([
+          const Nota(
+            idNota: 1,
+            tipo: NotaTipo.listaMateriales,
+            fecha: '2026-12-01T09:00:00',
+            contenido: 'Endodoncia',
+            items: [
+              NotaItem(id: 'i1', nombre: 'Limas', cantidad: 3),
+              NotaItem(id: 'i2', nombre: 'Gutapercha', cantidad: 2),
+            ],
+          ),
+        ]);
+        await pumpNotasScreen(tester, const CotizacionScreen(listaId: 1), repo);
+
+        await _enter(tester, _proveedor, 'Dental Norte');
+        await _settleSave(tester);
+
+        final saved = repo.stored.last;
+        expect(saved.items.map((i) => i.id), ['i1', 'i2']);
+      },
+    );
+
     testWidgets('un precio sin proveedor no guarda y dice qué falta', (
       tester,
     ) async {

@@ -38,12 +38,14 @@ void main() {
     await source.addPatient('EXP-001');
     await source.addPatient('EXP-002', nombre: 'Luis');
     source.addImage('EXP-001', 'a.jpg', [1, 2, 3]);
+    source.addNotaImage(7, 'n.jpg', [7, 7]);
 
     final sourceService = BackupService(source.environment);
     await sourceService.saveRecoveryKey(recovery);
 
     await target.addPatient('VIEJO-1', nombre: 'Solo en el teléfono nuevo');
     target.addImage('VIEJO-1', 'local.jpg', [9, 9]);
+    target.addNotaImage(1, 'vieja.jpg', [8, 8]);
   });
 
   tearDown(() async {
@@ -100,6 +102,49 @@ void main() {
       expect(target.prefs.getInt('reminder_hour'), 9);
     },
   );
+
+  File notaImg(TestBackupEnv env, int id, String name) =>
+      File(p.join(env.documentsDir.path, 'nota_images', '$id', name));
+
+  test('restaurar devuelve las fotos de notas y quita las locales', () async {
+    final file = await backup(includeImages: true);
+
+    await restore(file);
+
+    expect(notaImg(target, 7, 'n.jpg').readAsBytesSync(), [7, 7]);
+    expect(notaImg(target, 1, 'vieja.jpg').existsSync(), isFalse);
+  });
+
+  test('un respaldo con imágenes pero sin nota_images (versión anterior) se '
+      'restaura y deja vacía la carpeta de notas', () async {
+    final file = await backup(includeImages: true);
+    // Simula un respaldo anterior: sin la carpeta de fotos de notas.
+    final s = restorer();
+    final prepared = await s.prepareRestore(
+      backupFile: file,
+      password: password,
+    );
+    final extracted = Directory(
+      p.join(prepared.workDir, 'extracted', 'nota_images'),
+    );
+    if (extracted.existsSync()) extracted.deleteSync(recursive: true);
+
+    await s.commitRestore(prepared);
+
+    expect(await target.patientIds(), ['EXP-001', 'EXP-002']);
+    expect(
+      Directory(p.join(target.documentsDir.path, 'nota_images')).existsSync(),
+      isFalse,
+    );
+  });
+
+  test('un respaldo ligero no toca las fotos de notas locales', () async {
+    final file = await backup(includeImages: false);
+
+    await restore(file);
+
+    expect(notaImg(target, 1, 'vieja.jpg').readAsBytesSync(), [8, 8]);
+  });
 
   test('restaurar con la clave de recuperación funciona', () async {
     final file = await backup(includeImages: false);
@@ -235,6 +280,9 @@ void main() {
       isFalse,
     );
     expect(target.prefs.getString('theme_mode'), 'light');
+    // Las fotos de notas también vuelven a su estado anterior.
+    expect(notaImg(target, 1, 'vieja.jpg').readAsBytesSync(), [8, 8]);
+    expect(notaImg(target, 7, 'n.jpg').existsSync(), isFalse);
   });
 
   test('una restauración correcta deja una copia de lo anterior', () async {
@@ -294,7 +342,7 @@ void main() {
       await restore(klk);
 
       final db = await target.helper.database;
-      expect(await db.getVersion(), 4);
+      expect(await db.getVersion(), 5);
       expect(await target.patientIds(), ['EXP-1']);
       expect(await db.query('notas'), isEmpty); // tabla creada por la migración
     },

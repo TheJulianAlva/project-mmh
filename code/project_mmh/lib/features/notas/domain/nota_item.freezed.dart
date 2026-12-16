@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$NotaItem {
 
- String get nombre; num get cantidad; String? get unidad;@JsonKey(name: 'precio_unitario') double? get precioUnitario;
+/// Identificador estable. Los datos anteriores a la v5 pueden no tenerlo.
+ String? get id; String get nombre; num get cantidad; String? get unidad;@JsonKey(name: 'precio_unitario') double? get precioUnitario;
 /// Create a copy of NotaItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +29,16 @@ $NotaItemCopyWith<NotaItem> get copyWith => _$NotaItemCopyWithImpl<NotaItem>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NotaItem&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.unidad, unidad) || other.unidad == unidad)&&(identical(other.precioUnitario, precioUnitario) || other.precioUnitario == precioUnitario));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NotaItem&&(identical(other.id, id) || other.id == id)&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.unidad, unidad) || other.unidad == unidad)&&(identical(other.precioUnitario, precioUnitario) || other.precioUnitario == precioUnitario));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,nombre,cantidad,unidad,precioUnitario);
+int get hashCode => Object.hash(runtimeType,id,nombre,cantidad,unidad,precioUnitario);
 
 @override
 String toString() {
-  return 'NotaItem(nombre: $nombre, cantidad: $cantidad, unidad: $unidad, precioUnitario: $precioUnitario)';
+  return 'NotaItem(id: $id, nombre: $nombre, cantidad: $cantidad, unidad: $unidad, precioUnitario: $precioUnitario)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $NotaItemCopyWith<$Res>  {
   factory $NotaItemCopyWith(NotaItem value, $Res Function(NotaItem) _then) = _$NotaItemCopyWithImpl;
 @useResult
 $Res call({
- String nombre, num cantidad, String? unidad,@JsonKey(name: 'precio_unitario') double? precioUnitario
+ String? id, String nombre, num cantidad, String? unidad,@JsonKey(name: 'precio_unitario') double? precioUnitario
 });
 
 
@@ -65,9 +66,10 @@ class _$NotaItemCopyWithImpl<$Res>
 
 /// Create a copy of NotaItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? nombre = null,Object? cantidad = null,Object? unidad = freezed,Object? precioUnitario = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? nombre = null,Object? cantidad = null,Object? unidad = freezed,Object? precioUnitario = freezed,}) {
   return _then(_self.copyWith(
-nombre: null == nombre ? _self.nombre : nombre // ignore: cast_nullable_to_non_nullable
+id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String?,nombre: null == nombre ? _self.nombre : nombre // ignore: cast_nullable_to_non_nullable
 as String,cantidad: null == cantidad ? _self.cantidad : cantidad // ignore: cast_nullable_to_non_nullable
 as num,unidad: freezed == unidad ? _self.unidad : unidad // ignore: cast_nullable_to_non_nullable
 as String?,precioUnitario: freezed == precioUnitario ? _self.precioUnitario : precioUnitario // ignore: cast_nullable_to_non_nullable
@@ -156,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String nombre,  num cantidad,  String? unidad, @JsonKey(name: 'precio_unitario')  double? precioUnitario)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String nombre,  num cantidad,  String? unidad, @JsonKey(name: 'precio_unitario')  double? precioUnitario)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NotaItem() when $default != null:
-return $default(_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);case _:
+return $default(_that.id,_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);case _:
   return orElse();
 
 }
@@ -177,10 +179,10 @@ return $default(_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String nombre,  num cantidad,  String? unidad, @JsonKey(name: 'precio_unitario')  double? precioUnitario)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String nombre,  num cantidad,  String? unidad, @JsonKey(name: 'precio_unitario')  double? precioUnitario)  $default,) {final _that = this;
 switch (_that) {
 case _NotaItem():
-return $default(_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);case _:
+return $default(_that.id,_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +199,10 @@ return $default(_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String nombre,  num cantidad,  String? unidad, @JsonKey(name: 'precio_unitario')  double? precioUnitario)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String nombre,  num cantidad,  String? unidad, @JsonKey(name: 'precio_unitario')  double? precioUnitario)?  $default,) {final _that = this;
 switch (_that) {
 case _NotaItem() when $default != null:
-return $default(_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);case _:
+return $default(_that.id,_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);case _:
   return null;
 
 }
@@ -211,10 +213,12 @@ return $default(_that.nombre,_that.cantidad,_that.unidad,_that.precioUnitario);c
 /// @nodoc
 @JsonSerializable()
 
-class _NotaItem implements NotaItem {
-  const _NotaItem({required this.nombre, required this.cantidad, this.unidad, @JsonKey(name: 'precio_unitario') this.precioUnitario});
+class _NotaItem extends NotaItem {
+  const _NotaItem({this.id, required this.nombre, required this.cantidad, this.unidad, @JsonKey(name: 'precio_unitario') this.precioUnitario}): super._();
   factory _NotaItem.fromJson(Map<String, dynamic> json) => _$NotaItemFromJson(json);
 
+/// Identificador estable. Los datos anteriores a la v5 pueden no tenerlo.
+@override final  String? id;
 @override final  String nombre;
 @override final  num cantidad;
 @override final  String? unidad;
@@ -233,16 +237,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NotaItem&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.unidad, unidad) || other.unidad == unidad)&&(identical(other.precioUnitario, precioUnitario) || other.precioUnitario == precioUnitario));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NotaItem&&(identical(other.id, id) || other.id == id)&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.unidad, unidad) || other.unidad == unidad)&&(identical(other.precioUnitario, precioUnitario) || other.precioUnitario == precioUnitario));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,nombre,cantidad,unidad,precioUnitario);
+int get hashCode => Object.hash(runtimeType,id,nombre,cantidad,unidad,precioUnitario);
 
 @override
 String toString() {
-  return 'NotaItem(nombre: $nombre, cantidad: $cantidad, unidad: $unidad, precioUnitario: $precioUnitario)';
+  return 'NotaItem(id: $id, nombre: $nombre, cantidad: $cantidad, unidad: $unidad, precioUnitario: $precioUnitario)';
 }
 
 
@@ -253,7 +257,7 @@ abstract mixin class _$NotaItemCopyWith<$Res> implements $NotaItemCopyWith<$Res>
   factory _$NotaItemCopyWith(_NotaItem value, $Res Function(_NotaItem) _then) = __$NotaItemCopyWithImpl;
 @override @useResult
 $Res call({
- String nombre, num cantidad, String? unidad,@JsonKey(name: 'precio_unitario') double? precioUnitario
+ String? id, String nombre, num cantidad, String? unidad,@JsonKey(name: 'precio_unitario') double? precioUnitario
 });
 
 
@@ -270,9 +274,10 @@ class __$NotaItemCopyWithImpl<$Res>
 
 /// Create a copy of NotaItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? nombre = null,Object? cantidad = null,Object? unidad = freezed,Object? precioUnitario = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? nombre = null,Object? cantidad = null,Object? unidad = freezed,Object? precioUnitario = freezed,}) {
   return _then(_NotaItem(
-nombre: null == nombre ? _self.nombre : nombre // ignore: cast_nullable_to_non_nullable
+id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String?,nombre: null == nombre ? _self.nombre : nombre // ignore: cast_nullable_to_non_nullable
 as String,cantidad: null == cantidad ? _self.cantidad : cantidad // ignore: cast_nullable_to_non_nullable
 as num,unidad: freezed == unidad ? _self.unidad : unidad // ignore: cast_nullable_to_non_nullable
 as String?,precioUnitario: freezed == precioUnitario ? _self.precioUnitario : precioUnitario // ignore: cast_nullable_to_non_nullable

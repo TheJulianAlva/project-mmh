@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:uuid/uuid.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -20,7 +23,7 @@ class DatabaseHelper {
   final String? _pathOverride;
   Database? _database;
 
-  static const int _databaseVersion = 4;
+  static const int _databaseVersion = 5;
 
   /// Versión actual del esquema (para validar respaldos de versiones futuras).
   static int get schemaVersion => _databaseVersion;
@@ -77,13 +80,20 @@ class DatabaseHelper {
 
     if (oldVersion < 3) {
       await _migrateToV3(db);
-      debugPrint('Migración V3: unicidad de clínica por periodo, índices y '
-          'unicidad de odontograma por paciente.');
+      debugPrint(
+        'Migración V3: unicidad de clínica por periodo, índices y '
+        'unicidad de odontograma por paciente.',
+      );
     }
 
     if (oldVersion < 4) {
       await _migrateToV4(db);
       debugPrint("Migración V4: tabla 'notas' agregada.");
+    }
+
+    if (oldVersion < 5) {
+      await _migrateToV5(db);
+      debugPrint("Migración V5: fotos de notas, 'plan_json' e ids de ítems.");
     }
   }
 
@@ -134,13 +144,17 @@ class DatabaseHelper {
 
     // --- índices sobre FKs consultadas por rango/lookup ---
     await db.execute(
-        'CREATE INDEX IF NOT EXISTS idx_tratamientos_expediente ON tratamientos (id_expediente)');
+      'CREATE INDEX IF NOT EXISTS idx_tratamientos_expediente ON tratamientos (id_expediente)',
+    );
     await db.execute(
-        'CREATE INDEX IF NOT EXISTS idx_tratamientos_clinica ON tratamientos (id_clinica)');
+      'CREATE INDEX IF NOT EXISTS idx_tratamientos_clinica ON tratamientos (id_clinica)',
+    );
     await db.execute(
-        'CREATE INDEX IF NOT EXISTS idx_sesiones_tratamiento ON sesiones (id_tratamiento)');
+      'CREATE INDEX IF NOT EXISTS idx_sesiones_tratamiento ON sesiones (id_tratamiento)',
+    );
     await db.execute(
-        'CREATE INDEX IF NOT EXISTS idx_piezas_odontograma ON piezas_dentales (id_odontograma)');
+      'CREATE INDEX IF NOT EXISTS idx_piezas_odontograma ON piezas_dentales (id_odontograma)',
+    );
   }
 
   /// V4: agrega la tabla `notas` (notas generales, prepacientes, listas de
@@ -171,7 +185,8 @@ class DatabaseHelper {
     ''');
     await db.execute('CREATE INDEX idx_notas_tipo ON notas (tipo)');
     await db.execute(
-        'CREATE INDEX idx_notas_relacionada ON notas (id_nota_relacionada)');
+      'CREATE INDEX idx_notas_relacionada ON notas (id_nota_relacionada)',
+    );
     await db.execute('CREATE INDEX idx_notas_paciente ON notas (id_paciente)');
   }
 
@@ -250,7 +265,8 @@ class DatabaseHelper {
       )
     ''');
     await db.execute(
-        'CREATE INDEX idx_piezas_odontograma ON piezas_dentales (id_odontograma)');
+      'CREATE INDEX idx_piezas_odontograma ON piezas_dentales (id_odontograma)',
+    );
 
     // 3. Agenda y Ejecución
     await db.execute('''
@@ -268,9 +284,11 @@ class DatabaseHelper {
       )
     ''');
     await db.execute(
-        'CREATE INDEX idx_tratamientos_expediente ON tratamientos (id_expediente)');
+      'CREATE INDEX idx_tratamientos_expediente ON tratamientos (id_expediente)',
+    );
     await db.execute(
-        'CREATE INDEX idx_tratamientos_clinica ON tratamientos (id_clinica)');
+      'CREATE INDEX idx_tratamientos_clinica ON tratamientos (id_clinica)',
+    );
 
     await db.execute('''
       CREATE TABLE sesiones (
@@ -283,7 +301,8 @@ class DatabaseHelper {
       )
     ''');
     await db.execute(
-        'CREATE INDEX idx_sesiones_tratamiento ON sesiones (id_tratamiento)');
+      'CREATE INDEX idx_sesiones_tratamiento ON sesiones (id_tratamiento)',
+    );
 
     // 4. Notas (generales, prepacientes, listas de materiales, cotizaciones)
     await db.execute('''
@@ -303,6 +322,7 @@ class DatabaseHelper {
         tratamiento_probable TEXT,
         convertido INTEGER NOT NULL DEFAULT 0 CHECK(convertido IN (0, 1)),
         id_paciente_convertido TEXT,
+        plan_json TEXT,
         FOREIGN KEY (id_paciente) REFERENCES pacientes (id_expediente) ON DELETE SET NULL,
         FOREIGN KEY (id_clinica) REFERENCES clinicas (id_clinica) ON DELETE SET NULL,
         FOREIGN KEY (id_nota_relacionada) REFERENCES notas (id_nota) ON DELETE CASCADE,
@@ -311,8 +331,112 @@ class DatabaseHelper {
     ''');
     await db.execute('CREATE INDEX idx_notas_tipo ON notas (tipo)');
     await db.execute(
-        'CREATE INDEX idx_notas_relacionada ON notas (id_nota_relacionada)');
+      'CREATE INDEX idx_notas_relacionada ON notas (id_nota_relacionada)',
+    );
     await db.execute('CREATE INDEX idx_notas_paciente ON notas (id_paciente)');
+    await _createNotaImagenes(db);
+  }
+
+  Future<void> _createNotaImagenes(Database db) async {
+    await db.execute('''
+      CREATE TABLE nota_imagenes (
+        id_imagen INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_nota INTEGER NOT NULL,
+        ruta TEXT NOT NULL,
+        fecha TEXT NOT NULL,
+        FOREIGN KEY (id_nota) REFERENCES notas (id_nota) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_nota_imagenes_nota ON nota_imagenes (id_nota)',
+    );
+  }
+
+  /// V5: fotos de notas (`nota_imagenes`), plan de compra (`notas.plan_json`)
+  /// e id estable para los ítems de listas y cotizaciones. Los ítems de una
+  /// cotización toman el id del ítem de su lista con el mismo nombre
+  /// normalizado; los que no empareja reciben uno propio.
+  Future<void> _migrateToV5(Database db) async {
+    await _createNotaImagenes(db);
+    await db.execute('ALTER TABLE notas ADD COLUMN plan_json TEXT');
+
+    const uuid = Uuid();
+    String norm(String s) =>
+        s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+    List<Map<String, dynamic>> parse(Object? raw) {
+      if (raw is! String || raw.trim().isEmpty) return [];
+      return (jsonDecode(raw) as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+    }
+
+    final listas = await db.query('notas', where: "tipo = 'lista_materiales'");
+    for (final lista in listas) {
+      final items = parse(lista['items_json']);
+      if (items.isEmpty) continue;
+      for (final item in items) {
+        item['id'] ??= uuid.v4();
+      }
+      await db.update(
+        'notas',
+        {'items_json': jsonEncode(items)},
+        where: 'id_nota = ?',
+        whereArgs: [lista['id_nota']],
+      );
+      final cotizaciones = await db.query(
+        'notas',
+        where: "tipo = 'cotizacion' AND id_nota_relacionada = ?",
+        whereArgs: [lista['id_nota']],
+      );
+      for (final cot in cotizaciones) {
+        final citems = parse(cot['items_json']);
+        if (citems.isEmpty) continue;
+        final free = List<Map<String, dynamic>>.of(items);
+        for (final ci in citems) {
+          if (ci['id'] != null) continue;
+          final i = free.indexWhere(
+            (li) =>
+                norm(li['nombre'] as String) == norm(ci['nombre'] as String),
+          );
+          if (i >= 0) {
+            ci['id'] = free.removeAt(i)['id'];
+          } else {
+            ci['id'] = uuid.v4();
+          }
+        }
+        await db.update(
+          'notas',
+          {'items_json': jsonEncode(citems)},
+          where: 'id_nota = ?',
+          whereArgs: [cot['id_nota']],
+        );
+      }
+    }
+
+    // Cotizaciones sin lista y cualquier ítem que aún no tenga id.
+    final rest = await db.query(
+      'notas',
+      where: "tipo IN ('lista_materiales', 'cotizacion')",
+    );
+    for (final row in rest) {
+      final items = parse(row['items_json']);
+      var changed = false;
+      for (final item in items) {
+        if (item['id'] == null) {
+          item['id'] = uuid.v4();
+          changed = true;
+        }
+      }
+      if (changed) {
+        await db.update(
+          'notas',
+          {'items_json': jsonEncode(items)},
+          where: 'id_nota = ?',
+          whereArgs: [row['id_nota']],
+        );
+      }
+    }
   }
 
   Future<List<Map<String, dynamic>>> queryAll(
