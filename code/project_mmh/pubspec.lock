@@ -710,13 +710,13 @@ packages:
     source: hosted
     version: "3.0.3"
   local_auth_android:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
       name: local_auth_android
-      sha256: "04dd9050b59cb4bcaf051d44eec65865779a9b2f6daccc523f59f96b565a5d54"
+      sha256: "97696b6cf84fcb9fad8ad6bf590b368f7972d11ed0aef6ed6bca2dfbe349ef7e"
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.3"
+    version: "2.4.0"
   local_auth_darwin:
     dependency: transitive
     description:
@@ -1251,13 +1251,13 @@ packages:
     source: hosted
     version: "6.3.2"
   url_launcher_android:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
       name: url_launcher_android
-      sha256: dff5e50339bf30b06d7950b50fda58164d3d8c40042b104ed041ddc520fbff28
+      sha256: b8073b1e5173d63afe1a18985a75896d72f759d3bc1817eb1ae8d26e8527cceb
       url: "https://pub.dev"
     source: hosted
-    version: "6.3.25"
+    version: "6.3.35"
   url_launcher_ios:
     dependency: transitive
     description:
