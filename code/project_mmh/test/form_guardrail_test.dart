@@ -2,23 +2,12 @@
 //
 // Los formularios y avisos de la app usan piezas compartidas
 // (`AppSelectorField`, `showAppFormSheet`, `showAppConfirm`, `showAppNotice`).
-// Este test impide que vuelvan a aparecer, fuera de `lib/core/`, los
-// desplegables y diálogos escritos a mano: los archivos de la lista de legado
-// todavía los tienen y deben migrarse poco a poco.
+// Este test impide que aparezcan, fuera de `lib/core/`, los desplegables y
+// diálogos escritos a mano, y los validadores de «Requerido» que no recortan
+// espacios (se usa `requiredText` de `lib/core/utils/validators.dart`).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-
-/// Archivos (fuera de `lib/core/`) que aún tienen un desplegable o un diálogo
-/// a mano. Solo puede encogerse: al migrar uno, bórralo de aquí (el test lo
-/// exige).
-const _legacy = <String>{
-  'lib/features/agenda/presentation/screens/agenda_screen.dart',
-  'lib/features/agenda/presentation/screens/treatment_detail_screen.dart',
-  'lib/features/agenda/presentation/screens/treatments_screen.dart',
-  'lib/features/agenda/presentation/widgets/treatment_edit_dialog.dart',
-  'lib/features/pacientes/presentation/screens/patient_detail_screen.dart',
-};
 
 final _pattern = RegExp(
   r'FormBuilderDropdown\s*[<(]|AlertDialog\s*\(|showDialog\s*[<(]|showCupertinoDialog\s*[<(]',
@@ -56,34 +45,39 @@ void main() {
     expect(handmadeFormLines(bad), [3, 4, 5, 6]);
   });
 
-  test(
-    'no hay desplegables ni diálogos a mano fuera de la lista de legado',
-    () {
-      final offenders = <String>[
-        for (final entry in _scanLib().entries)
-          if (!_legacy.contains(entry.key))
-            '${entry.key}:${entry.value.join(',')}',
-      ];
-
-      expect(
-        offenders,
-        isEmpty,
-        reason:
-            'Usa AppSelectorField, showAppFormSheet, showAppConfirm o '
-            'showAppNotice en lugar de FormBuilderDropdown/AlertDialog/'
-            'showDialog a mano:\n${offenders.join('\n')}',
-      );
-    },
-  );
-
-  test('la lista de legado solo contiene archivos que aún los tienen', () {
-    final found = _scanLib().keys.toSet();
-    final stale = _legacy.where((path) => !found.contains(path)).toList();
+  test('no hay desplegables ni diálogos a mano fuera de lib/core', () {
+    final offenders = <String>[
+      for (final entry in _scanLib().entries)
+        '${entry.key}:${entry.value.join(',')}',
+    ];
 
     expect(
-      stale,
+      offenders,
       isEmpty,
-      reason: 'Ya migrados; bórralos de _legacy:\n${stale.join('\n')}',
+      reason:
+          'Usa AppSelectorField, showAppFormSheet, showAppConfirm o '
+          'showAppNotice en lugar de FormBuilderDropdown/AlertDialog/'
+          'showDialog a mano:\n${offenders.join('\n')}',
+    );
+  });
+
+  test('el texto «Requerido» solo se escribe en el validador compartido', () {
+    const shared = 'lib/core/utils/validators.dart';
+    final offenders = <String>[
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            file.path != shared &&
+            file.readAsStringSync().contains("'Requerido'"))
+          file.path,
+    ];
+
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'Usa requiredText/requiredValue (validators.dart): recortan '
+          'espacios.\n${offenders.join('\n')}',
     );
   });
 }

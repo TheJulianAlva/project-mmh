@@ -483,6 +483,23 @@ void main() {
       expect(find.text('Adhesivo ya no está en la lista'), findsOneWidget);
     });
 
+    testWidgets('si ninguna cotización conserva el nombre del ítem que salió '
+        'no hay aviso', (t) async {
+      // Adhesivo salió de la lista y ninguna cotización lo ofrece.
+      final sinAdhesivo = [
+        _dental.copyWith(items: [_p(_resina, 180), _p(_guantes, 95)]),
+        _matermex,
+      ];
+      await openWith(
+        t,
+        lista: _lista.copyWith(plan: base, items: [_resina, _guantes]),
+        cots: sinAdhesivo,
+      );
+
+      expect(find.textContaining('ya no está en la lista'), findsNothing);
+      expect(find.text('Un ítem ya no está en la lista'), findsNothing);
+    });
+
     testWidgets('si se borra una cotización asignada esos renglones vuelven '
         'a sin decidir y avisa', (t) async {
       await openWith(

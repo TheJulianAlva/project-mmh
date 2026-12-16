@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,7 +103,7 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
 
   Future<void> _save(Map<String, dynamic> v) async {
     final notifier = ref.read(notasProvider.notifier);
-    final contenido = v['contenido'] as String;
+    final contenido = (v['contenido'] as String).trim();
     final current = _current;
     if (current == null) {
       final nota = Nota(
@@ -290,7 +291,7 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
               _clinica == null &&
               _pending.files.isEmpty,
       blockedReason:
-          () => _nombre.isEmpty ? 'falta el nombre de la lista' : null,
+          () => _nombre.trim().isEmpty ? 'falta el nombre de la lista' : null,
       onSave: _save,
       onDelete:
           id == null
@@ -307,8 +308,7 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
                   name: 'contenido',
                   label: 'Nombre de la lista *',
                   initialValue: _seedNombre,
-                  validator:
-                      (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
+                  validator: requiredText,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 clinicasAsync.when(

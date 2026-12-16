@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,7 +69,7 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
       final nota = Nota(
         tipo: NotaTipo.prepaciente,
         fecha: DateTime.now().toIso8601String(),
-        nombreContacto: v['nombre_contacto'] as String,
+        nombreContacto: (v['nombre_contacto'] as String).trim(),
         telefono: _orNull(v['telefono']),
         tratamientoProbable: _orNull(v['tratamiento_probable']),
         contenido: _orNull(v['contenido']),
@@ -85,7 +86,7 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
               .getNotaById(current.idNota!) ??
           current;
       final updated = base.copyWith(
-        nombreContacto: v['nombre_contacto'] as String,
+        nombreContacto: (v['nombre_contacto'] as String).trim(),
         telefono: _orNull(v['telefono']),
         tratamientoProbable: _orNull(v['tratamiento_probable']),
         contenido: _orNull(v['contenido']),
@@ -211,8 +212,7 @@ class _PrepacienteScreenState extends ConsumerState<PrepacienteScreen> {
                   name: 'nombre_contacto',
                   label: 'Nombre *',
                   initialValue: seed?.nombreContacto,
-                  validator:
-                      (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
+                  validator: requiredText,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 AppTextField.phone(

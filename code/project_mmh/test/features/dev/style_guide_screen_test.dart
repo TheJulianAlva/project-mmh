@@ -14,7 +14,9 @@ void main() {
           home: const StyleGuideScreen(),
         ),
       );
-      await t.pumpAndSettle();
+      // No se espera a que "se asiente": la guía muestra botones cargando
+      // (animación infinita) dentro del área ya construida.
+      await t.pump(const Duration(milliseconds: 300));
       expect(find.byType(StyleGuideScreen), findsOneWidget);
       expect(t.takeException(), isNull);
     }
@@ -24,7 +26,9 @@ void main() {
     await t.pumpWidget(
       MaterialApp(theme: AppTheme.light(), home: const StyleGuideScreen()),
     );
-    await t.pumpAndSettle();
+    // No se espera a que "se asiente": la guía muestra botones cargando
+    // (animación infinita) dentro del área ya construida.
+    await t.pump(const Duration(milliseconds: 300));
     expect(find.text('COLOR'), findsOneWidget);
     expect(find.text('TIPOGRAFÍA'), findsOneWidget);
     // Sección más abajo: hay que desplazarse hasta ella.

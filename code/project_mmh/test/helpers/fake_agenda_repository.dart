@@ -11,6 +11,18 @@ class FakeAgendaRepository extends Fake implements AgendaRepository {
   final List<List<Sesion>> sesionBatches = [];
   Object? failNext;
   List<Clinica> allClinicas = [];
+  final List<Tratamiento> updatedTratamientos = [];
+
+  @override
+  Future<int> updateTratamiento(Tratamiento tratamiento) async {
+    final e = failNext;
+    if (e != null) {
+      failNext = null;
+      throw e;
+    }
+    updatedTratamientos.add(tratamiento);
+    return 1;
+  }
 
   @override
   Future<List<Clinica>> getAllClinicas() async => List.of(allClinicas);

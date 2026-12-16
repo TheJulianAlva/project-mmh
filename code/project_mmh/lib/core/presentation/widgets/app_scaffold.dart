@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:project_mmh/core/theme/app_opacity.dart';
 import 'package:project_mmh/core/theme/app_typography.dart';
 
-/// Encabezado único de pantalla: `SliverAppBar.large` con título grande en
-/// Outfit y fondo translúcido, más un hairline inferior. El botón atrás se
-/// resuelve solo (`Navigator.maybePop`) cuando hay ruta previa. Acepta
-/// `body` (se envuelve en un sliver) o `slivers` directamente.
+/// Encabezado único de pantalla: `AppBar` compacto y fijo (nunca se despliega),
+/// con el título en Outfit, un hairline inferior y el botón atrás resuelto
+/// solo (`Navigator.maybePop`) cuando hay ruta previa. Acepta `body` (se
+/// desplaza solo) o `slivers` directamente.
 /// Depende de: AppText, AppOpacity, ColorScheme.
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
@@ -33,28 +33,28 @@ class AppScaffold extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       floatingActionButton: floatingActionButton,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar.large(
-            automaticallyImplyLeading: showBack,
-            backgroundColor: scheme.surface.withValues(alpha: 0.9),
-            surfaceTintColor: Colors.transparent,
-            title: Text(
-              title,
-              style: AppText.screenTitle.copyWith(color: scheme.onSurface),
-            ),
-            actions: actions,
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Container(
-                height: 1,
-                color: scheme.onSurface.withValues(alpha: AppOpacity.hairline),
-              ),
-            ),
+      appBar: AppBar(
+        automaticallyImplyLeading: showBack,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        title: Text(
+          title,
+          style: AppText.appBarTitle.copyWith(color: scheme.onSurface),
+        ),
+        actions: actions,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: scheme.onSurface.withValues(alpha: AppOpacity.hairline),
           ),
-          if (slivers != null) ...slivers! else SliverToBoxAdapter(child: body),
-        ],
+        ),
       ),
+      body:
+          slivers != null
+              ? CustomScrollView(slivers: slivers!)
+              : SingleChildScrollView(child: body),
     );
   }
 }

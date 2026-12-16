@@ -1,3 +1,4 @@
+import 'package:project_mmh/features/agenda/application/new_treatment_flow.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,11 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_empty_state.dart';
 import 'package:project_mmh/core/presentation/widgets/app_error_view.dart';
-import 'package:project_mmh/core/presentation/widgets/app_notice.dart';
 import 'package:project_mmh/core/presentation/widgets/app_scaffold.dart';
 import 'package:project_mmh/core/theme/app_opacity.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
-import 'package:project_mmh/features/agenda/presentation/providers/agenda_providers.dart';
 import 'package:project_mmh/features/backup/presentation/widgets/backup_reminder_card.dart';
 import 'package:project_mmh/features/clinicas_metas/presentation/providers/clinicas_providers.dart';
 import 'package:project_mmh/features/core/presentation/providers/preferences_provider.dart';
@@ -148,28 +147,7 @@ class DashboardScreen extends ConsumerWidget {
                       icon: CupertinoIcons.heart_fill,
                       label: 'Agregar Tratamiento',
                       subtitle: 'Nuevo tratamiento',
-                      onPressed: () {
-                        final clinicasState = ref.read(clinicasProvider);
-
-                        clinicasState.when(
-                          data: (clinicas) {
-                            if (clinicas.isEmpty) {
-                              showAppNotice(
-                                context,
-                                title: 'Sin Clínicas',
-                                message:
-                                    'No se pueden crear tratamientos sin '
-                                    'clínicas registradas. Por favor, registre '
-                                    'una clínica primero en Configuración.',
-                              );
-                            } else {
-                              context.push('/treatment-create');
-                            }
-                          },
-                          loading: () => context.push('/treatment-create'),
-                          error: (_, __) => context.push('/treatment-create'),
-                        );
-                      },
+                      onPressed: () => openNewTreatment(context, ref),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     ActionTile(

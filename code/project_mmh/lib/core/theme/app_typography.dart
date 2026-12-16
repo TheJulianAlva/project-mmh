@@ -15,6 +15,15 @@ abstract final class AppText {
     height: 1.15,
   );
 
+  /// Título de la barra compacta de cada pantalla.
+  static const TextStyle appBarTitle = TextStyle(
+    fontFamily: displayFamily,
+    fontSize: 21,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
+    height: 1.15,
+  );
+
   static const TextStyle cardTitle = TextStyle(
     fontFamily: displayFamily,
     fontSize: 17,

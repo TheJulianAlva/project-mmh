@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
@@ -50,16 +51,16 @@ Future<bool?> showObjetivoSheet(
               name: 'nombre',
               label: 'Tratamiento',
               maxLength: 30,
-              validator:
-                  (val) => val == null || val.isEmpty ? 'Requerido' : null,
+              validator: requiredText,
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField.number(
               name: 'meta',
               label: 'Cantidad Meta',
               validator: (val) {
-                if (val == null || val.isEmpty) return 'Requerido';
-                final number = int.tryParse(val);
+                final missing = requiredText(val);
+                if (missing != null) return missing;
+                final number = int.tryParse(val!.trim());
                 if (number == null || number <= 0) return 'Válido > 0';
                 return null;
               },
@@ -70,13 +71,13 @@ Future<bool?> showObjetivoSheet(
       final notifier = ref.read(objetivosByClinicaProvider(idClinica).notifier);
       if (objetivo == null) {
         await notifier.addObjetivo(
-          nombreTratamiento: vals['nombre'],
+          nombreTratamiento: (vals['nombre'] as String).trim(),
           cantidadMeta: int.parse(vals['meta']),
         );
       } else {
         await notifier.updateObjetivo(
           objetivo.copyWith(
-            nombreTratamiento: vals['nombre'],
+            nombreTratamiento: (vals['nombre'] as String).trim(),
             cantidadMeta: int.parse(vals['meta']),
           ),
         );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_card.dart';
 import 'package:project_mmh/core/presentation/widgets/app_empty_state.dart';
@@ -91,13 +92,7 @@ class DiagnosisResultScreen extends StatelessWidget {
                   IconButton(
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: result.title));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Diagnóstico copiado'),
-                          backgroundColor: theme.colorScheme.secondary,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      showAppSuccess(context, 'Diagnóstico copiado');
                     },
                     icon: Icon(
                       Icons.copy_rounded,

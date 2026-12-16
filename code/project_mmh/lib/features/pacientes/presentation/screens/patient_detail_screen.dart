@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:project_mmh/core/presentation/widgets/app_image_viewer.dart';
+import 'package:project_mmh/core/presentation/widgets/app_image_strip.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_card.dart';
 import 'package:project_mmh/core/presentation/widgets/app_error_view.dart';
@@ -133,11 +136,9 @@ class PatientDetailScreen extends ConsumerWidget {
                       Clipboard.setData(
                         ClipboardData(text: patient.idExpediente),
                       );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Expediente copiado al portapapeles'),
-                          duration: Duration(seconds: 1),
-                        ),
+                      showAppSuccess(
+                        context,
+                        'Expediente copiado al portapapeles',
                       );
                     },
                   ),
@@ -202,11 +203,7 @@ class PatientDetailScreen extends ConsumerWidget {
                   await launchWhatsApp(patient.telefono!);
                 } catch (e) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('No se pudo abrir WhatsApp.'),
-                      ),
-                    );
+                    showAppError(context, e, accion: 'abrir WhatsApp');
                   }
                 }
               },
@@ -276,45 +273,11 @@ class PatientDetailScreen extends ConsumerWidget {
                     Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: () {
-                          showDialog(
-                            context: context,
-                            builder:
-                                (_) => Dialog(
-                                  backgroundColor: Colors.transparent,
-                                  insetPadding: const EdgeInsets.all(8),
-                                  child: Stack(
-                                    alignment: Alignment.topRight,
-                                    children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(16),
-                                        child: Image.file(
-                                          ImageService.resolveFile(path),
-                                          errorBuilder:
-                                              (_, __, ___) => const Padding(
-                                                padding: EdgeInsets.all(
-                                                  AppSpacing.xl,
-                                                ),
-                                                child: Icon(
-                                                  Icons.broken_image_outlined,
-                                                  size: 48,
-                                                ),
-                                              ),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.close,
-                                          // design-system-ignore: contraste sobre visor de foto a pantalla completa con fondo transparente
-                                          color: Colors.white,
-                                        ),
-                                        onPressed: () => Navigator.pop(context),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                          );
-                        },
+                        onTap:
+                            () => showAppImageViewer(context, [
+                              for (final p in patient.imagenesPaths)
+                                AppImageSource.stored(p),
+                            ], initial: index),
                       ),
                     ),
                   ],
@@ -359,9 +322,7 @@ class PatientDetailScreen extends ConsumerWidget {
 
     final XFile? image = await imageService.pickImage(source);
     if (image != null && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Guardando imagen...')));
+      showAppSuccess(context, 'Guardando imagen...');
       try {
         final path = await imageService.saveImage(image, patient.idExpediente);
         final currentPaths = List<String>.from(patient.imagenesPaths);
@@ -371,18 +332,11 @@ class PatientDetailScreen extends ConsumerWidget {
         await ref.read(patientsProvider.notifier).updatePatient(updatedPatient);
 
         if (context.mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Imagen agregada correctamente')),
-          );
+          showAppSuccess(context, 'Imagen agregada correctamente');
         }
       } catch (e) {
         if (context.mounted) {
-          final message = e.toString().replaceAll('Exception: ', '');
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('No se pudo guardar la imagen: $message')),
-          );
+          showAppError(context, e, accion: 'guardar la imagen');
         }
       }
     }
@@ -423,12 +377,7 @@ class _InfoRow extends StatelessWidget {
                   enableCopy
                       ? () {
                         Clipboard.setData(ClipboardData(text: value));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Copiado al portapapeles'),
-                            duration: Duration(seconds: 1),
-                          ),
-                        );
+                        showAppSuccess(context, 'Copiado al portapapeles');
                       }
                       : null,
               child: Text(

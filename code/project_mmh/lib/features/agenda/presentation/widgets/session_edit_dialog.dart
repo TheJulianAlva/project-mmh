@@ -4,6 +4,8 @@ import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:intl/intl.dart';
+import 'package:project_mmh/core/errors/app_exceptions.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_date_time_sheet.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
@@ -181,10 +183,10 @@ class _SessionEditSheetState extends ConsumerState<SessionEditSheet> {
     final inicioDt = values['fecha_inicio'] as DateTime;
     final finDt = values['fecha_fin'] as DateTime;
     if (!finDt.isAfter(inicioDt)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La sesión debe terminar después de empezar'),
-        ),
+      showAppError(
+        context,
+        const AppException('La sesión debe terminar después de empezar'),
+        accion: 'guardar la sesión',
       );
       return;
     }
@@ -225,19 +227,16 @@ class _SessionEditSheetState extends ConsumerState<SessionEditSheet> {
       ref.invalidate(allTratamientosRichProvider);
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEditing ? 'Sesión actualizada' : 'Sesión creada'),
-          ),
+        showAppSuccessOn(
+          messenger,
+          isEditing ? 'Sesión actualizada' : 'Sesión creada',
         );
       }
     } catch (e) {
       if (mounted) {
-        final message = e.toString().replaceAll('Exception: ', '');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo guardar la sesión: $message')),
-        );
+        showAppError(context, e, accion: 'guardar la sesión');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

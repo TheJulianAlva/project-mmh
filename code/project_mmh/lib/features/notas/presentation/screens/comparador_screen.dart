@@ -101,8 +101,10 @@ class _ComparadorScreenState extends ConsumerState<ComparadorScreen> {
         final warnings = [
           if (!plan.isEmpty) ...[
             for (final i in diff.sinDecidir) 'Este plan no incluye ${i.nombre}',
+            // Sin ninguna cotización que conserve su nombre no hay qué decir.
             for (final e in diff.sobrantes)
-              '${names[e.idItem] ?? 'Un ítem'} ya no está en la lista',
+              if (names.containsKey(e.idItem))
+                '${names[e.idItem]} ya no está en la lista',
             for (final e in diff.cotizacionPerdida)
               'La cotización de ${e.proveedor ?? 'un proveedor'} ya no existe',
           ],

@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project_mmh/core/constants/app_constants.dart';
@@ -29,10 +30,11 @@ Future<bool?> showPeriodoSheet(
           label: 'Nombre del Periodo',
           maxLength: kMaxNombrePeriodo,
           validator: (val) {
-            if (val == null || val.isEmpty) return 'Requerido';
+            final missing = requiredText(val);
+            if (missing != null) return missing;
             if (existing.any(
               (p) =>
-                  p.nombrePeriodo.toLowerCase() == val.toLowerCase() &&
+                  p.nombrePeriodo.toLowerCase() == val!.trim().toLowerCase() &&
                   p.idPeriodo != periodo?.idPeriodo,
             )) {
               return 'Este nombre ya existe';
@@ -42,7 +44,7 @@ Future<bool?> showPeriodoSheet(
         ),
     onSubmit: (vals) async {
       final notifier = ref.read(periodosProvider.notifier);
-      final nombre = vals['nombre'] as String;
+      final nombre = (vals['nombre'] as String).trim();
       if (periodo == null) {
         await notifier.addPeriodo(nombre);
       } else {

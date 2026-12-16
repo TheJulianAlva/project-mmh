@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:project_mmh/core/presentation/widgets/app_notice.dart';
 import 'package:project_mmh/core/presentation/widgets/app_date_time_sheet.dart';
 import 'package:project_mmh/core/presentation/widgets/app_list_tile.dart';
 import 'package:project_mmh/core/presentation/widgets/app_scaffold.dart';
@@ -84,13 +85,12 @@ class _RemindersSettingsScreenState
                       onChanged: (v) async {
                         final ok = await notifier.setEnabled(v);
                         if (!ok && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
+                          showAppNotice(
+                            context,
+                            title: 'Notificaciones desactivadas',
+                            message:
                                 'Activa las notificaciones para Klinik en los '
                                 'ajustes del sistema.',
-                              ),
-                            ),
                           );
                         }
                       },

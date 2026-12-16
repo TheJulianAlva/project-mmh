@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
@@ -29,8 +30,7 @@ class PatientFormFields extends ConsumerWidget {
     final existing = ref.watch(patientsProvider).asData?.value ?? const [];
     final ownId = initial?.idExpediente;
 
-    String? required(String? v) =>
-        (v == null || v.trim().isEmpty) ? 'Requerido' : null;
+    const required = requiredText;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,8 +45,9 @@ class PatientFormFields extends ConsumerWidget {
           initialValue: ownId,
           maxLength: kMaxIdExpediente,
           validator: (val) {
-            if (val == null || val.trim().isEmpty) return 'Requerido';
-            final id = val.trim();
+            final missing = requiredText(val);
+            if (missing != null) return missing;
+            final id = val!.trim();
             if (id != ownId && existing.any((p) => p.idExpediente == id)) {
               return 'El expediente ya existe';
             }
@@ -112,7 +113,7 @@ class PatientFormFields extends ConsumerWidget {
           options: _sexos,
           labelOf: (s) => s,
           initialValue: _sexos.contains(initial?.sexo) ? initial!.sexo : null,
-          validator: (v) => v == null ? 'Requerido' : null,
+          validator: requiredValue,
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField.phone(

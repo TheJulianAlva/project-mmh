@@ -1,27 +1,13 @@
 // test/feedback_guardrail_test.dart
 //
 // Los avisos de la app se crean en un solo lugar (`app_feedback.dart`). Este
-// test impide que vuelvan a aparecer `SnackBar` escritos a mano: los archivos
-// de la lista de legado todavía los tienen y deben migrarse poco a poco.
+// test impide que aparezcan `SnackBar` escritos a mano.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 /// Único archivo que puede crear un `SnackBar`.
 const _helper = 'lib/core/presentation/widgets/app_feedback.dart';
-
-/// Archivos que aún tienen `SnackBar` a mano. Solo puede encogerse: al migrar
-/// uno, bórralo de aquí (el test lo exige).
-const _legacy = <String>{
-  'lib/features/agenda/presentation/screens/treatment_detail_screen.dart',
-  'lib/features/agenda/presentation/widgets/session_action_dialog.dart',
-  'lib/features/agenda/presentation/widgets/session_edit_dialog.dart',
-  'lib/features/agenda/presentation/widgets/treatment_edit_dialog.dart',
-  'lib/features/diagnosis/presentation/screens/diagnosis_result_screen.dart',
-  'lib/features/odontograma/presentation/screens/odontograma_screen.dart',
-  'lib/features/pacientes/presentation/screens/patient_detail_screen.dart',
-  'lib/features/settings/presentation/screens/reminders_settings_screen.dart',
-};
 
 final _pattern = RegExp(r'SnackBar\(|showSnackBar\(');
 
@@ -59,8 +45,7 @@ void main() {
   test('no hay SnackBar a mano fuera del helper y de la lista de legado', () {
     final offenders = <String>[
       for (final entry in _scanLib().entries)
-        if (entry.key != _helper && !_legacy.contains(entry.key))
-          '${entry.key}:${entry.value.join(',')}',
+        if (entry.key != _helper) '${entry.key}:${entry.value.join(',')}',
     ];
 
     expect(
@@ -69,17 +54,6 @@ void main() {
       reason:
           'Usa showAppSuccess/showAppError (app_feedback.dart) en lugar de '
           'SnackBar a mano:\n${offenders.join('\n')}',
-    );
-  });
-
-  test('la lista de legado solo contiene archivos que aún tienen SnackBar', () {
-    final found = _scanLib().keys.toSet();
-    final stale = _legacy.where((path) => !found.contains(path)).toList();
-
-    expect(
-      stale,
-      isEmpty,
-      reason: 'Ya migrados; bórralos de _legacy:\n${stale.join('\n')}',
     );
   });
 }

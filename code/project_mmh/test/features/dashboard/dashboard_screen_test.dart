@@ -98,7 +98,9 @@ Future<void> _pump(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       patientRepositoryProvider.overrideWithValue(FakePatientRepository()),
-      agendaRepositoryProvider.overrideWithValue(FakeAgendaRepository()),
+      agendaRepositoryProvider.overrideWithValue(
+        FakeAgendaRepository()..allClinicas = clinicas,
+      ),
       clinicasRepositoryProvider.overrideWithValue(
         FakeClinicasRepository(periodos: periodos, clinicas: clinicas),
       ),
@@ -271,6 +273,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
+        // «Agregar Tratamiento» espera a que carguen las clínicas.
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
         expect(lastRoute, route, reason: label);
         container.read(activeClinicIdProvider); // sigue vivo
         tester.state<NavigatorState>(find.byType(Navigator).first).pop();
@@ -282,10 +287,8 @@ void main() {
       tester,
     ) async {
       await _pump(tester, periodos: const [_p1], lastPeriod: 1);
-      // El aviso solo sale si la lista global de clínicas ya está cargada
-      // (otra pantalla la mantiene viva); si no, el toque va directo a crear.
-      final keepAlive = container.listen(clinicasProvider, (_, __) {});
-      addTearDown(keepAlive.close);
+      // Sin que otra pantalla mantenga viva la lista de clínicas: el toque
+      // espera a que cargue y recién entonces decide.
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('Agregar Tratamiento'));

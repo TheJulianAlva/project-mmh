@@ -1,3 +1,4 @@
+import 'package:project_mmh/features/agenda/application/new_treatment_flow.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -272,35 +273,8 @@ class _TreatmentsScreenState extends ConsumerState<TreatmentsScreen> {
     );
   }
 
-  void _handleAddPressed(BuildContext context) {
-    final clinicasState = ref.read(clinicasProvider);
-    clinicasState.when(
-      data: (clinicas) {
-        if (clinicas.isEmpty) {
-          showDialog(
-            context: context,
-            builder:
-                (context) => AlertDialog(
-                  title: const Text('Sin Clínicas'),
-                  content: const Text(
-                    'No se pueden crear tratamientos sin clínicas registradas. Por favor, registre una clínica primero en Configuración.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('OK'),
-                    ),
-                  ],
-                ),
-          );
-        } else {
-          context.push('/treatment-create');
-        }
-      },
-      loading: () => context.push('/treatment-create'),
-      error: (_, __) => context.push('/treatment-create'),
-    );
-  }
+  void _handleAddPressed(BuildContext context) =>
+      openNewTreatment(context, ref);
 
   Widget _buildFilters(
     BuildContext context,

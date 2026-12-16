@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,7 +73,7 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
 
   Future<void> _save(Map<String, dynamic> v) async {
     final notifier = ref.read(notasProvider.notifier);
-    final proveedor = v['proveedor'] as String;
+    final proveedor = (v['proveedor'] as String).trim();
     final notas = (v['notas'] as String?)?.trim();
     final contenido = (notas == null || notas.isEmpty) ? null : notas;
     final current = _current;
@@ -119,7 +120,8 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
               !_items.any((i) => i.ofertas.isNotEmpty) &&
               !_hasNotas &&
               _pending.files.isEmpty,
-      blockedReason: () => _proveedor.isEmpty ? 'falta el proveedor' : null,
+      blockedReason:
+          () => _proveedor.trim().isEmpty ? 'falta el proveedor' : null,
       onSave: _save,
       onDelete:
           id == null
@@ -136,8 +138,7 @@ class _CotizacionScreenState extends ConsumerState<CotizacionScreen> {
                   name: 'proveedor',
                   label: 'Proveedor *',
                   initialValue: _seedProveedor,
-                  validator:
-                      (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
+                  validator: requiredText,
                 ),
                 NotaImagesSection(notaId: id, pending: _pending),
                 const AppSectionHeader('Ítems'),

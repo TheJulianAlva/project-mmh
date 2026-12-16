@@ -1,3 +1,5 @@
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
+import 'package:project_mmh/core/presentation/widgets/app_notice.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,7 +111,9 @@ class TreatmentDetailScreen extends ConsumerWidget {
                             tratamientoId,
                             sesionesAsync.value?.length,
                           ),
-                      onEdit: () => _editTreatment(context, tratamiento),
+                      onEdit:
+                          () =>
+                              showTreatmentEditSheet(context, ref, tratamiento),
                       onFinalize:
                           isConcluded
                               ? null
@@ -238,32 +242,20 @@ class TreatmentDetailScreen extends ConsumerWidget {
     int? currentSessionCount,
   ) {
     if (currentSessionCount == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Espera a que carguen las sesiones e inténtalo de nuevo',
-          ),
-        ),
+      showAppNotice(
+        context,
+        title: 'Cargando sesiones',
+        message: 'Espera a que carguen las sesiones e inténtalo de nuevo.',
       );
       return;
     }
     if (currentSessionCount >= kMaxSesionesPorTratamiento) {
-      showCupertinoDialog(
-        context: context,
-        builder:
-            (ctx) => CupertinoAlertDialog(
-              title: const Text('Límite Alcanzado'),
-              content: const Text(
-                'No se pueden agregar más de $kMaxSesionesPorTratamiento '
-                'sesiones a un tratamiento.',
-              ),
-              actions: [
-                CupertinoDialogAction(
-                  child: const Text('OK'),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            ),
+      showAppNotice(
+        context,
+        title: 'Límite alcanzado',
+        message:
+            'No se pueden agregar más de $kMaxSesionesPorTratamiento '
+            'sesiones a un tratamiento.',
       );
       return;
     }
@@ -271,13 +263,6 @@ class TreatmentDetailScreen extends ConsumerWidget {
     showAppSheet(
       context,
       builder: (_) => SessionEditSheet(idTratamiento: idTratamiento),
-    );
-  }
-
-  void _editTreatment(BuildContext context, dynamic tratamiento) {
-    showAppSheet(
-      context,
-      builder: (_) => TreatmentEditSheet(tratamiento: tratamiento),
     );
   }
 
@@ -305,16 +290,11 @@ class TreatmentDetailScreen extends ConsumerWidget {
       ref.invalidate(dashboardStatsProvider);
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tratamiento finalizado correctamente')),
-        );
+        showAppSuccess(context, 'Tratamiento finalizado correctamente');
       }
     } catch (e) {
       if (context.mounted) {
-        final message = e.toString().replaceAll('Exception: ', '');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo finalizar: $message')),
-        );
+        showAppError(context, e, accion: 'finalizar el tratamiento');
       }
     }
   }
@@ -347,17 +327,13 @@ class TreatmentDetailScreen extends ConsumerWidget {
       ref.invalidate(objectives_provider.objetivosByClinicaProvider(clinicId));
 
       if (context.mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         if (Navigator.canPop(context)) Navigator.pop(context);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Tratamiento eliminado')));
+        showAppSuccessOn(messenger, 'Tratamiento eliminado');
       }
     } catch (e) {
       if (context.mounted) {
-        final message = e.toString().replaceAll('Exception: ', '');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo eliminar: $message')),
-        );
+        showAppError(context, e, accion: 'eliminar el tratamiento');
       }
     }
   }

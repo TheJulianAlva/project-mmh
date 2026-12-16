@@ -216,7 +216,7 @@ void main() {
         repo,
       );
 
-      await tester.tap(find.byIcon(Icons.delete_outline).first);
+      await tester.tap(find.byTooltip('Eliminar'));
       await tester.pumpAndSettle();
       expect(find.text('Eliminar cotización'), findsOneWidget);
       await tester.tap(find.text('Eliminar'));
@@ -237,6 +237,17 @@ void main() {
 
       expect(find.text('Cotización no encontrada.'), findsOneWidget);
     });
+  });
+
+  testWidgets('un proveedor solo con espacios no crea la cotización', (
+    tester,
+  ) async {
+    final repo = FakeNotasRepository([_lista()]);
+    await pumpNotasScreen(tester, const CotizacionScreen(listaId: 1), repo);
+    await _enter(tester, _proveedor, '    ');
+    await _enter(tester, _precio1, '5');
+    await _settleSave(tester);
+    expect(repo.insertCount, 0);
   });
 
   group('notas', () {

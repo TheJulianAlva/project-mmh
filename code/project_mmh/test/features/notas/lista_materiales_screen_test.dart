@@ -128,6 +128,41 @@ Future<void> _pumpRouted(
 }
 
 void main() {
+  group('espacios en blanco', () {
+    testWidgets('un nombre de lista solo con espacios no crea nada', (
+      tester,
+    ) async {
+      final repo = FakeNotasRepository();
+      await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);
+      await _name(tester, '     ');
+      await _settleSave(tester);
+      expect(repo.insertCount, 0);
+    });
+
+    testWidgets('un ítem con nombre solo de espacios no se agrega', (
+      tester,
+    ) async {
+      final repo = FakeNotasRepository();
+      await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);
+      await _name(tester, 'Resinas');
+      await _settleSave(tester);
+      await _addItem(tester, '   ', '1');
+      expect(find.text('Requerido'), findsOneWidget);
+      await _settleSave(tester);
+      expect(repo.stored.single.items, isEmpty);
+    });
+
+    testWidgets('el nombre de la lista se guarda sin espacios sobrantes', (
+      tester,
+    ) async {
+      final repo = FakeNotasRepository();
+      await pumpNotasScreen(tester, const ListaMaterialesScreen(), repo);
+      await _name(tester, '  Resinas  ');
+      await _settleSave(tester);
+      expect(repo.stored.single.contenido, 'Resinas');
+    });
+  });
+
   group('guardar la lista antes de cotizar o comparar', () {
     setUpAll(() => initializeDateFormatting('es_ES'));
 
@@ -337,7 +372,7 @@ void main() {
       repo,
     );
 
-    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.tap(find.byTooltip('Eliminar'));
     await tester.pumpAndSettle();
     expect(find.text('Eliminar lista de materiales'), findsOneWidget);
     expect(

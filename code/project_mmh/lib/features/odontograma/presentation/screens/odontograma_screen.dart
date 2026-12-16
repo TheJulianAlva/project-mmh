@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:project_mmh/core/errors/app_exceptions.dart';
+import 'package:project_mmh/core/presentation/widgets/app_feedback.dart';
 import 'package:project_mmh/core/presentation/widgets/app_card.dart';
 import 'package:project_mmh/core/presentation/widgets/app_confirm.dart';
 import 'package:project_mmh/core/presentation/widgets/app_error_view.dart';
@@ -536,12 +538,12 @@ class _OdontogramaScreenState extends ConsumerState<OdontogramaScreen> {
           pieza,
         );
         if (mounted && !created) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Puente inválido: seleccione dos dientes de la misma arcada.',
-              ),
+          showAppError(
+            context,
+            const AppException(
+              'Puente inválido: seleccione dos dientes de la misma arcada.',
             ),
+            accion: 'crear el puente',
           );
         }
         if (mounted) setState(() => _bridgeStartPiece = null);

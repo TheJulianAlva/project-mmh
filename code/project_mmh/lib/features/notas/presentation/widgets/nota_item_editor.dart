@@ -1,10 +1,10 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
-import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
 import 'package:project_mmh/core/presentation/widgets/app_empty_state.dart';
 import 'package:project_mmh/core/presentation/widgets/app_list_tile.dart';
-import 'package:project_mmh/core/presentation/widgets/app_sheet.dart';
+import 'package:project_mmh/core/presentation/widgets/app_form_sheet.dart';
 import 'package:project_mmh/core/presentation/widgets/app_text_field.dart';
 import 'package:project_mmh/core/theme/app_spacing.dart';
 import 'package:project_mmh/features/notas/domain/nota_item.dart';
@@ -33,89 +33,63 @@ class _NotaItemEditorState extends State<NotaItemEditor> {
   void _notify() => widget.onChanged(List.of(_items));
 
   Future<void> _openEditor({NotaItem? existing, int? index}) async {
-    final formKey = GlobalKey<FormBuilderState>();
-    final result = await showAppSheet<NotaItem>(
+    final result = await showAppFormSheet<NotaItem>(
       context,
       title: existing == null ? 'Nuevo ítem' : 'Editar ítem',
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: FormBuilder(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppTextField.singleLine(
-                  name: 'nombre',
-                  label: 'Nombre *',
-                  initialValue: existing?.nombre,
-                  validator:
-                      (v) => (v == null || v.isEmpty) ? 'Requerido' : null,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppTextField.decimal(
-                        name: 'cantidad',
-                        label: 'Cantidad *',
-                        initialValue: existing?.cantidad.toString(),
-                        validator:
-                            (v) =>
-                                (v == null || v.isEmpty) ? 'Requerido' : null,
-                      ),
+      initialValues: {
+        'nombre': existing?.nombre,
+        'cantidad': existing?.cantidad.toString(),
+        'unidad': existing?.unidad,
+        'precio_unitario': existing?.precioUnitario?.toString(),
+      },
+      fields:
+          (_) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppTextField.singleLine(
+                name: 'nombre',
+                label: 'Nombre *',
+                validator: requiredText,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppTextField.decimal(
+                      name: 'cantidad',
+                      label: 'Cantidad *',
+                      validator: requiredText,
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: AppTextField.singleLine(
-                        name: 'unidad',
-                        label: 'Unidad',
-                        initialValue: existing?.unidad,
-                      ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: AppTextField.singleLine(
+                      name: 'unidad',
+                      label: 'Unidad',
                     ),
-                  ],
-                ),
-                if (widget.showPrecio) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  AppTextField.decimal(
-                    name: 'precio_unitario',
-                    label: 'Precio unitario',
-                    initialValue: existing?.precioUnitario?.toString(),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                AppButton.primary(
-                  label: 'Guardar',
-                  onPressed: () {
-                    if (formKey.currentState?.saveAndValidate() ?? false) {
-                      final v = formKey.currentState!.value;
-                      Navigator.of(ctx).pop(
-                        NotaItem(
-                          id: existing?.id ?? const Uuid().v4(),
-                          nombre: v['nombre'] as String,
-                          cantidad: num.parse(v['cantidad'] as String),
-                          unidad:
-                              (v['unidad'] as String?)?.isEmpty ?? true
-                                  ? null
-                                  : v['unidad'] as String,
-                          precioUnitario:
-                              (v['precio_unitario'] as String?)?.isNotEmpty ==
-                                      true
-                                  ? double.tryParse(
-                                    v['precio_unitario'] as String,
-                                  )
-                                  : null,
-                        ),
-                      );
-                    }
-                  },
+              ),
+              if (widget.showPrecio) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppTextField.decimal(
+                  name: 'precio_unitario',
+                  label: 'Precio unitario',
                 ),
               ],
+            ],
+          ),
+      onSubmit:
+          (v) async => NotaItem(
+            id: existing?.id ?? const Uuid().v4(),
+            nombre: (v['nombre'] as String).trim(),
+            cantidad: num.parse((v['cantidad'] as String).trim()),
+            unidad: trimmedOrNull(v['unidad'] as String?),
+            precioUnitario: double.tryParse(
+              (v['precio_unitario'] as String? ?? '').trim(),
             ),
           ),
-        );
-      },
     );
 
     if (result == null || !mounted) return;

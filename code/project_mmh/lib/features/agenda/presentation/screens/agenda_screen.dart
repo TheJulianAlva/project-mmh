@@ -1,7 +1,7 @@
+import 'package:project_mmh/features/agenda/application/new_treatment_flow.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:project_mmh/features/agenda/domain/estado_asistencia.dart';
 import 'package:project_mmh/features/agenda/presentation/providers/agenda_providers.dart';
 import 'package:project_mmh/features/agenda/presentation/widgets/timeline_session_list.dart';
@@ -47,41 +47,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen>
     }
   }
 
-  void _openAppointmentForm() {
-    final clinicasState = ref.read(clinicasProvider);
-
-    clinicasState.when(
-      data: (clinicas) {
-        if (clinicas.isEmpty) {
-          _showNoClinicsDialog();
-        } else {
-          context.push('/treatment-create');
-        }
-      },
-      loading: () => context.push('/treatment-create'),
-      error: (_, __) => context.push('/treatment-create'),
-    );
-  }
-
-  void _showNoClinicsDialog() {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Sin Clínicas'),
-            content: const Text(
-              'No se pueden crear tratamientos sin clínicas registradas. '
-              'Por favor, registre una clínica primero en Configuración.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
-    );
-  }
+  void _openAppointmentForm() => openNewTreatment(context, ref);
 
   void _toggleCalendarFormat() {
     setState(() {

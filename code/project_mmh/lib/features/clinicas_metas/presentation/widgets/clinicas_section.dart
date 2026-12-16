@@ -1,3 +1,4 @@
+import 'package:project_mmh/core/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project_mmh/core/presentation/widgets/app_button.dart';
@@ -44,10 +45,12 @@ Future<bool?> showClinicaSheet(
               label: 'Nombre Clínica',
               maxLength: 30,
               validator: (val) {
-                if (val == null || val.isEmpty) return 'Requerido';
+                final missing = requiredText(val);
+                if (missing != null) return missing;
                 if (existing.any(
                   (c) =>
-                      c.nombreClinica.toLowerCase() == val.toLowerCase() &&
+                      c.nombreClinica.toLowerCase() ==
+                          val!.trim().toLowerCase() &&
                       c.idClinica != clinica?.idClinica,
                 )) {
                   return 'Este nombre ya existe';
@@ -73,14 +76,14 @@ Future<bool?> showClinicaSheet(
       final notifier = ref.read(clinicasByPeriodoProvider(idPeriodo).notifier);
       if (clinica == null) {
         await notifier.addClinica(
-          nombre: vals['nombre'],
+          nombre: (vals['nombre'] as String).trim(),
           color: vals['color'] ?? '#007AFF',
           horarios: vals['horarios'] ?? '',
         );
       } else {
         await notifier.updateClinica(
           clinica.copyWith(
-            nombreClinica: vals['nombre'],
+            nombreClinica: (vals['nombre'] as String).trim(),
             color: vals['color'] ?? clinica.color,
             horarios: vals['horarios'] ?? '',
           ),
